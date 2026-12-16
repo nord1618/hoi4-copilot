@@ -543,7 +543,67 @@ countries={
     cmp = svc.invoke('hoi4_compare_saves', {'before_save': 'before.hoi4'})['data']
     assert [a['code'] for a in cmp['alerts_added']] == ['RESOURCE_DEFICIT']
     assert [a['code'] for a in cmp['alerts_resolved']] == ['FUEL_LOW']
+    assert cmp['alerts_uncertain'] == []
 
     brief = svc.invoke('hoi4_get_campaign_briefing', {'previous_save': 'before.hoi4'})['data']
     assert [a['code'] for a in brief['change_since_previous']['alerts_added']] == ['RESOURCE_DEFICIT']
     assert [a['code'] for a in brief['change_since_previous']['alerts_resolved']] == ['FUEL_LOW']
+    assert brief['change_since_previous']['alerts_uncertain'] == []
+
+
+def test_compare_saves_preserves_unknown_alerts_when_data_is_missing_and_checks_20pct_boundary(tmp_path):
+    def _save(date: str, fuel_block: str) -> str:
+        return f'''HOI4txt
+player="SPR"
+date="{date}"
+version="1.19.3-test"
+game_unique_id="synthetic-fuel-diff"
+states={{ 1={{ owner="SPR" }} }}
+countries={{
+ SPR={{
+  stability=0.6 war_support=0.6
+  politics={{ political_power=50 ruling_party=fascism }}
+  {fuel_block}
+  focus={{ current="f1" progress=5 }}
+  units={{ }}
+ }}
+}}
+'''
+
+    low = _save('1940.8.1.1', 'fuel_status={ fuel=100 max_fuel=1000 }')
+    still_low = _save('1940.9.1.1', 'fuel_status={ fuel=199 max_fuel=1000 }')
+    at_boundary = _save('1940.9.1.1', 'fuel_status={ fuel=200 max_fuel=1000 }')
+    missing = _save('1940.9.1.1', '')
+
+    # 19.9% stays active (not resolved); 20.0% boundary resolves cleanly.
+    s_still = _make_service(tmp_path / 'still', still_low, earlier={'before.hoi4': low})
+    cmp_still = s_still.invoke('hoi4_compare_saves', {'before_save': 'before.hoi4'})['data']
+    assert cmp_still['alerts_resolved'] == [] and cmp_still['alerts_uncertain'] == []
+
+    s_ok = _make_service(tmp_path / 'boundary', at_boundary, earlier={'before.hoi4': low})
+    cmp_ok = s_ok.invoke('hoi4_compare_saves', {'before_save': 'before.hoi4'})['data']
+    assert [a['code'] for a in cmp_ok['alerts_resolved']] == ['FUEL_LOW']
+    assert cmp_ok['alerts_uncertain'] == []
+
+    # Missing fuel_status in later save must NOT claim FUEL_LOW resolved (both tools).
+    s_miss_after = _make_service(tmp_path / 'miss_after', missing, earlier={'before.hoi4': low})
+    cmp_after = s_miss_after.invoke('hoi4_compare_saves', {'before_save': 'before.hoi4'})['data']
+    assert cmp_after['alerts_resolved'] == []
+    assert cmp_after['alerts_uncertain'] == [
+        {'code': 'FUEL_LOW', 'priority': 'high', 'title': 'Fuel reserve below 20% capacity',
+         'status': 'not_checked_after', 'check': 'fuel'}
+    ]
+    br_after = s_miss_after.invoke('hoi4_get_campaign_briefing', {'previous_save': 'before.hoi4'})['data']
+    assert 'fuel' in br_after['alerts']['not_checked']
+    assert br_after['change_since_previous']['alerts_resolved'] == []
+    assert [a['code'] for a in br_after['change_since_previous']['alerts_uncertain']] == ['FUEL_LOW']
+
+    # Missing fuel_status in earlier save must NOT claim FUEL_LOW is newly added.
+    s_miss_before = _make_service(tmp_path / 'miss_before', _save('1940.9.1.1', 'fuel_status={ fuel=100 max_fuel=1000 }'),
+                                  earlier={'before.hoi4': _save('1940.8.1.1', '')})
+    cmp_before = s_miss_before.invoke('hoi4_compare_saves', {'before_save': 'before.hoi4'})['data']
+    assert cmp_before['alerts_added'] == []
+    assert cmp_before['alerts_uncertain'] == [
+        {'code': 'FUEL_LOW', 'priority': 'high', 'title': 'Fuel reserve below 20% capacity',
+         'status': 'not_checked_before', 'check': 'fuel'}
+    ]

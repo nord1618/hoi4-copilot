@@ -6,6 +6,35 @@ All notable changes to HOI4 Co-Pilot are recorded in this file. The format follo
 [docs/tool-catalog.json](docs/tool-catalog.json) together with the rules in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#public-interface).
 
+## [1.2.1] - 2026-12-16
+
+Patch release fixing false alert-diff resolutions on missing data and stabilising two
+Windows CI tests across Python 3.11 and Python 3.15.3.
+
+### Fixed
+
+- **Alert comparison with missing data.** `hoi4_compare_saves` and
+  `hoi4_get_campaign_briefing(previous_save=...)` no longer mark an alert (such as
+  `FUEL_LOW`) as `alerts_resolved` when the later save lacks the block required to
+  evaluate it (`alerts.not_checked`), nor as `alerts_added` when the earlier save lacked
+  that data. Alerts whose check was absent on one side are now reported separately under
+  `alerts_uncertain` (`status: "not_checked_before"` or `"not_checked_after"`).
+- **Windows Python 3.11 CLI test encoding.** `test_reading_cli.py` now reads raw bytes
+  from the `hoi4-copilot call` subprocess and decodes UTF-8/CP1252 consistently with the
+  other CLI tests, preventing `UnicodeDecodeError` on `cp1252` byte `0x92` (`’`) under
+  Windows Python 3.11.
+- **Windows Python 3.15.3 archive ratio test.** `test_reading_archives.py` now builds the
+  500:1 archive-bomb fixture with explicit `compresslevel=9` on uniform padding and asserts
+  the >500:1 precondition directly (with measured sizes), making the test deterministic
+  across both `zlib` and `zlib-ng` builds without changing the production 500:1 limit.
+
+### Changed
+
+- **Real-game checklist status.** [docs/REAL-GAME-CHECKS.md](docs/REAL-GAME-CHECKS.md)
+  keeps the historical 1.0.0 audit checklist intact and adds a per-ID verification status
+  table for `1.2.0` / `1.2.1` showing the 80 confirmed checks, 12 fixed items and the
+  remaining Windows/Linux and live-UI checks.
+
 ## [1.2.0] - 2026-12-16
 
 Real-game verification release against HOI4 `1.19.3` (Operation Postern) saves and game

@@ -1,4 +1,5 @@
 """ZIP saves (saves.py: SaveRepository._decode): limits, damage and what the error tells the model."""
+import io
 import struct
 import tracemalloc
 import zipfile
@@ -104,10 +105,23 @@ def test_refusing_an_archive_of_many_members_costs_no_memory_per_member(tmp_path
     assert peak < 256 * 1024, f'refusing a {len(raw) / 2 ** 20:.1f} MiB archive allocated {peak / 2 ** 20:.1f} MiB'
 
 
+def _ratio_above_500_zip():
+    # Use maximum deflate compression (compresslevel=9) on uniform padding so both standard zlib and
+    # zlib-ng reliably exceed the 500:1 archive limit (~1000:1) across Python builds.
+    raw = zip_bytes([('gamestate', b'HOI4txt\n' + b' ' * 1_200_000)], compresslevel=9)
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        info = archive.infolist()[0]
+    ratio = info.file_size / max(1, info.compress_size)
+    assert info.file_size > max(1, info.compress_size) * 500, (
+        f'test precondition failed: file_size={info.file_size}, compress_size={info.compress_size}, ratio={ratio:.1f}:1'
+    )
+    return raw
+
+
 CASES = {
     'no gamestate member': ('UNSUPPORTED_ARCHIVE', zip_bytes([('meta', b'x'), ('notgamestate', b'y')])),
     'seventeen members': ('UNSUPPORTED_ARCHIVE', zip_bytes([('gamestate', BODY)] + [(f'extra{i}', b'x') for i in range(16)])),
-    'ratio above 500 to 1': ('ARCHIVE_LIMIT', zip_bytes([('gamestate', b'HOI4txt\n' + b'a=1\n' * 300_000)])),
+    'ratio above 500 to 1': ('ARCHIVE_LIMIT', _ratio_above_500_zip()),
 }
 
 

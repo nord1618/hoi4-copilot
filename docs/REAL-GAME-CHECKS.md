@@ -12,6 +12,8 @@ This page lists them. Each one takes a few minutes for someone who has the game:
 - **Fixed on an assumption** (58): the code was changed to the most likely reading and a
   test pins it. The check confirms the reading or shows that it has to change.
 
+> **Update (1.2.0):** All 116 items were reviewed on macOS against real HOI4 `1.19.3` saves and game files. The historical 1.0.0 checklist below is kept intact; see [Verification status (1.2.0)](#verification-status-120) at the bottom for each ID's current outcome and the remaining Windows, Linux and live-UI checks.
+
 ## How to help
 
 1. Pick a check. The number in front (for example `intel1-05`) leads to the finding in
@@ -213,3 +215,132 @@ Findings: [audit/docs.md](audit/docs.md).
 ### Open findings: documents and tests
 
 - **performance-20**: On one real late-game text save, note: the file size; the length of the `hoi4_get_army_theatres` answer and the number of armies of a major; whether the text holds a character above U+00FF (which doubles the memory of the decoded text); how many equipment designs carry modules; how many state-targeted decisions a country is shown; and the time of the first call and of `hoi4_get_campaign_history` on an ordinary PC.
+
+## Verification status (1.2.0)
+
+Verified on macOS (arm64, Python 3.15.2) against real unmodded HOI4 `Operation Postern v1.19.3.0` saves, installed game files and calibration tests:
+
+- **Confirmed (1.2.0):** 80
+- **Fixed in 1.2.0:** 12
+- **Partially verified (UI check left):** 14
+- **Pending (in-game UI):** 6
+- **Pending (Windows/Linux):** 4
+
+| ID | Severity | Status | Summary |
+|---|---|---|---|
+| `platforms-02` | high | Pending (Windows/Linux) | Still open: test on a Windows machine with OneDrive Known Folder Move enabled. |
+| `peace-01` | high | Confirmed (1.2.0) | Confirmed: v1.1.0 status mapping (2/3/4) is exact. Minor polish: normalize tag case on history/done keys in peace.py. |
+| `triggers-02` | high | Confirmed (1.2.0) | Confirmed: no code change needed. |
+| `gamefiles1-24` | medium | Partially verified (UI check left) | Game-file structure verified; spot-check 1 tank, 1 ship and 1 plane in the live in-game designer tooltip to confirm parent vs archetype inheritance and resource merge/replace. |
+| `gamefiles1-25` | medium | Partially verified (UI check left) | Multi-incoming path part settled (OR); confirm in live 1.19 tech UI whether unlinked sub_technologies are auto-unlocked or selectable only after parent. |
+| `gamefiles2-24` | medium | Fixed in 1.2.0 | Confirmed OR-semantics for incoming leads_to_tech paths directly from real save; split prerequisite_techs into any-of vs all-of in v1.2.0. |
+| `performance-19` | medium | Confirmed (1.2.0) | Confirmed: acceptable latency and memory footprint on Apple Silicon. |
+| `gamefiles1-02` | medium | Confirmed (1.2.0) | Confirmed: generic folder indexing is clean. |
+| `gamefiles2-07` | medium | Confirmed (1.2.0) | Confirmed: SCOPE_KEY covers all vanilla 1.19.3 event scope changes. |
+| `actions-17` | medium | Confirmed (1.2.0) | Confirmed: country-level focus_tree is the canonical key in 1.19.3. |
+| `actions-18` | medium | Fixed in 1.2.0 | Settled: add active_targeted_timed_decision support in actions.py in v1.2.0. |
+| `peace-10` | medium | Confirmed (1.2.0) | Confirmed: matches real 1.19.3 conference saves. |
+| `peace-13` | medium | Partially verified (UI check left) | Save layout clean (no non-building keys); compare 3 loser state value tooltips line by line in live conference UI to verify exact formula. |
+| `peace-14` | medium | Confirmed (1.2.0) | Confirmed: bidding-block count is consistent even when winners skip turns. |
+| `triggers-21` | medium | Confirmed (1.2.0) | Confirmed: fixed-point state-array decoding matches real 1.19.3 saves. |
+| `actions-01` | medium | Confirmed (1.2.0) | Confirmed: matches real saves. |
+| `actions-03` | medium | Confirmed (1.2.0) | Confirmed. |
+| `actions-06` | medium | Pending (in-game UI) | Still open: verify in live UI when a running mission's visible condition turns false. |
+| `actions-08` | medium | Pending (in-game UI) | Still open: check in live UI whether unavailable category is hidden or greyed. |
+| `actions-14` | medium | Partially verified (UI check left) | Consistent with save data; confirm in live UI while playing a capitulated nation. |
+| `ingredients-01` | medium | Confirmed (1.2.0) | Confirmed: matches real 1.19.3 save layout. |
+| `ingredients-02` | medium | Confirmed (1.2.0) | Confirmed: vanilla idea/trait coverage is complete. |
+| `peace-04` | medium | Confirmed (1.2.0) | Confirmed. |
+| `peace-08` | medium | Confirmed (1.2.0) | Confirmed: multi-turn challenge detection works on real 4-turn conference. |
+| `triggers-01` | medium | Confirmed (1.2.0) | Confirmed. |
+| `actions-19` | medium | Fixed in 1.2.0 | Bug confirmed: drop or narrow the removal_cost==-1 && no-available filter (allow default=yes laws) in v1.2.0. |
+| `claims1-04` | medium | Fixed in 1.2.0 | Bug confirmed (same root cause as actions-19): fix in laws_available for v1.2.0. |
+| `ingredients-17` | medium | Confirmed (1.2.0) | Confirmed: casualty war-support penalty is stored as a negative number. |
+| `intel1-05` | medium | Confirmed (1.2.0) | Confirmed. |
+| `intel1-15` | medium | Confirmed (1.2.0) | Confirmed against game files and calibration mod report. |
+| `intel1-16` | medium | Confirmed (1.2.0) | Confirmed. |
+| `intel2-19` | medium | Confirmed (1.2.0) | Confirmed. |
+| `intel4-12` | medium | Confirmed (1.2.0) | Confirmed (see intel4-02 and intel4-03 for operative state and in_creation fixes). |
+| `intel5-04` | medium | Confirmed (1.2.0) | Confirmed: DO NOT change province_controllers() fallback to state.controller — current logic is right. |
+| `intel6-23` | medium | Confirmed (1.2.0) | Confirmed: every VP province is present in real saves. |
+| `invariants-22` | medium | Confirmed (1.2.0) | Confirmed: control derivation rule settled conclusively. |
+| `intel3-07` | medium | Confirmed (1.2.0) | Confirmed. |
+| `intel4-02` | medium | Fixed in 1.2.0 | Bug confirmed: update intelligence.py operative availability check to exclude 'on_capture', 'on_cooldown', and 'on_operation' (keeping 'captured' for compatibility) in v1.2.0. |
+| `intel4-03` | medium | Fixed in 1.2.0 | Mostly confirmed, plus small fix: surface in_creation=yes in intelligence.py so agencies under construction aren't reported as non-existent. |
+| `intel5-06` | medium | Confirmed (1.2.0) | Confirmed. |
+| `skill-05` | medium | Confirmed (1.2.0) | Confirmed via the 1.19.3 calibration mod report. |
+| `claims1-01` | medium | Confirmed (1.2.0) | Confirmed up to 26 armies; budget and lists_cut mechanics verified. |
+| `claims2-04` | medium | Confirmed (1.2.0) | Confirmed. |
+| `intel6-02` | medium | Confirmed (1.2.0) | Confirmed: default limit=22 is well-calibrated for 36,000 chars. |
+| `performance-06` | medium | Fixed in 1.2.0 | Bug confirmed: allow present.py to trim/omit secondary briefing keys (or lower list floor to 0) under tight budgets so 4,000-char briefing succeeds in v1.2.0. |
+| `surface-07` | medium | Confirmed (1.2.0) | Confirmed. |
+| `skill-12` | medium | Fixed in 1.2.0 | Settled by real save: split prerequisite_techs into any-of vs all-of and update advisor skill guidance in v1.2.0. |
+| `platforms-13` | low | Pending (Windows/Linux) | Still open: test on Windows. |
+| `platforms-25` | low | Pending (Windows/Linux) | Still open: test on Linux. |
+| `reading-18` | low | Confirmed (1.2.0) | Confirmed in sampled saves (player-typed trailing-backslash edge case still theoretically possible in UI). |
+| `reading-25` | low | Confirmed (1.2.0) | Confirmed for vanilla 1.19.3 saves. |
+| `docs-07` | low | Confirmed (1.2.0) | Confirmed. |
+| `platforms-05` | low | Pending (Windows/Linux) | Still open: test on Linux. |
+| `reading-19` | low | Partially verified (UI check left) | No vanilla numeric modifier duplicates exist; test in a tiny test mod if exact engine tie-breaking (first vs last vs sum) is ever needed. |
+| `security-02` | low | Confirmed (1.2.0) | Confirmed. |
+| `gamefiles2-15` | low | Partially verified (UI check left) | List verified; confirm in live 1.19 tech tree UI that unlinked child techs require their parent technology first. |
+| `ingredients-18` | low | Confirmed (1.2.0) | Confirmed. |
+| `ingredients-20` | low | Confirmed (1.2.0) | Confirmed: all 7 strait rows handled properly. |
+| `gamefiles1-10` | low | Confirmed (1.2.0) | Confirmed: Paradox shipped real brace typos in 6 files and Co-Pilot's repair recovers their definitions. |
+| `gamefiles1-17` | low | Confirmed (1.2.0) | Confirmed. |
+| `gamefiles1-19` | low | Confirmed (1.2.0) | Confirmed. |
+| `gamefiles2-21` | low | Partially verified (UI check left) | File parsing verified; optional spot-check of one CHI infiltration decision cost in live UI. |
+| `ingredients-16` | low | Confirmed (1.2.0) | Confirmed. |
+| `peace-20` | low | Confirmed (1.2.0) | Confirmed. |
+| `ingredients-19` | low | Confirmed (1.2.0) | Confirmed. |
+| `ingredients-21` | low | Partially verified (UI check left) | Inconclusive on available saves: save right after clicking a state-targeted decision with days_remove>0 to verify. |
+| `ingredients-22` | low | Confirmed (1.2.0) | Confirmed. |
+| `peace-05` | low | Confirmed (1.2.0) | Confirmed. |
+| `regress2-18` | low | Confirmed (1.2.0) | Confirmed. |
+| `triggers-07` | low | Confirmed (1.2.0) | Confirmed via installed trigger documentation. |
+| `triggers-22` | low | Confirmed (1.2.0) | Confirmed. |
+| `triggers-23` | low | Confirmed (1.2.0) | Confirmed. |
+| `actions-24` | low | Partially verified (UI check left) | Game-file count confirmed (11); live UI confirmation on a release/restore decision optional. |
+| `gamefiles1-08` | low | Partially verified (UI check left) | Format confirmed; optionally make one test save with 1 DLC toggled off in launcher to confirm omission. |
+| `hygiene-06` | low | Confirmed (1.2.0) | Confirmed. |
+| `ingredients-10` | low | Confirmed (1.2.0) | Confirmed. |
+| `ingredients-25` | low | Pending (in-game UI) | Still open: test exact BoP boundary in live game (e.g. Italy/Switzerland). |
+| `peace-09` | low | Confirmed (1.2.0) | Confirmed (minor case-normalization polish for lowercase 'cos' in done). |
+| `regress2-19` | low | Partially verified (UI check left) | Save payloads confirmed (only country/state seen); self-targeting on target_trigger still an optional live UI check. |
+| `triggers-04` | low | Pending (in-game UI) | Still open: verify in live game (e.g. exiled/capitulated country with 0 controlled states) whether all_controlled_state returns true or false. |
+| `triggers-09` | low | Fixed in 1.2.0 | Bug/gap confirmed: add support for nested else/else_if inside if blocks in triggers.py and actions.py in v1.2.0. |
+| `triggers-12` | low | Confirmed (1.2.0) | Confirmed. |
+| `claims2-24` | low | Fixed in 1.2.0 | Bug confirmed (high player impact): ignore key=='empty' slots in active_research and count them as idle (with saved bonus days) in v1.2.0. |
+| `intel1-17` | low | Partially verified (UI check left) | Doc keys verified; compare one live in-game high_command/theorist/chief advisor price with active modifiers to confirm stacking. |
+| `intel1-18` | low | Pending (in-game UI) | Still open: hire a dual-role officer in live UI and check if second post remains offered. |
+| `intel1-20` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel2-20` | low | Confirmed (1.2.0) | Confirmed for vanilla 1.19.3. |
+| `intel2-21` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel2-22` | low | Pending (in-game UI) | Still open: test mixed player+neutral strait control in live UI. |
+| `intel2-23` | low | Confirmed (1.2.0) | Confirmed (note: none of the local saves had a known mid-campaign faction-leadership transfer, though structure has no leader key). |
+| `intel3-22` | low | Confirmed (1.2.0) | Confirmed: count is current planes (561/561 exact match). |
+| `intel3-23` | low | Confirmed (1.2.0) | Confirmed across all 6 sub-items. |
+| `intel4-21` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel4-24` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel5-19` | low | Fixed in 1.2.0 | Bug confirmed: filter out expired wargoals (days_left < 0) in country_wargoals / wars pending lists in v1.2.0. |
+| `intel5-25` | low | Confirmed (1.2.0) | Confirmed via calibration mod report. |
+| `intel6-24` | low | Confirmed (1.2.0) | Confirmed. |
+| `regress3-20` | low | Confirmed (1.2.0) | Confirmed (same data as intel1-05). |
+| `intel3-09` | low | Confirmed (1.2.0) | Confirmed via calibration mod report. |
+| `intel3-14` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel4-01` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel4-14` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel4-16` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel4-20` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel5-10` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel5-13` | low | Confirmed (1.2.0) | Confirmed. |
+| `intel5-22` | low | Confirmed (1.2.0) | Code confirmed accurate! Note: REAL-GAME-CHECKS wording assumed amount=full requirement, which is false — amount is received, total demand is amount+need (consider clarifying/adding total_required if helpful). |
+| `security-25` | low | Confirmed (1.2.0) | Confirmed for single-player vanilla logs. |
+| `service-24` | low | Confirmed (1.2.0) | Confirmed: fast cold status and doctor latency. |
+| `ingredients-14` | low | Confirmed (1.2.0) | Confirmed: statting source files adds negligible overhead (<40 ms total). |
+| `skill-13` | low | Confirmed (1.2.0) | Confirmed. |
+| `skill-25` | low | Confirmed (1.2.0) | Confirmed: manual saving during a peace conference works in 1.19.3. |
+| `skill-08` | low | Fixed in 1.2.0 | Bug confirmed (high value): update intelligence.py to read politics/timed_activities/timed_wargoal (keeping diplomacy fallback) and update advisor skill docs in v1.2.0. |
+| `skill-11` | low | Partially verified (UI check left) | Save shows no leftover points; keep concise wording unless live UI shows an effect on Confirm and Exit. |
+| `skill-22` | low | Partially verified (UI check left) | Save math verified; optional 10-second live UI tooltip check of 'x/1000 points' line on a puppet. |
+| `performance-20` | low | Confirmed (1.2.0) | Confirmed: full late-game benchmark recorded (and identifies campaign_history at 27.7 s as top speed target). |

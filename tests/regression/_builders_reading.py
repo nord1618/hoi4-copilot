@@ -50,9 +50,10 @@ def make_service(tmp_path, saves=None, **config):
     return Service(Config(data, (folder,), **config)), folder
 
 
-def zip_bytes(members, method=zipfile.ZIP_DEFLATED):
+def zip_bytes(members, method=zipfile.ZIP_DEFLATED, compresslevel=None):
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w', method) as archive:
+    kwargs = {'compresslevel': compresslevel} if compresslevel is not None else {}
+    with zipfile.ZipFile(buffer, 'w', method, **kwargs) as archive:
         for name, body in members:
             archive.writestr(name, body)
     return buffer.getvalue()

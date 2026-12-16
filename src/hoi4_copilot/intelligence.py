@@ -5129,6 +5129,7 @@ class Intelligence:
     REQUEST_GAP_MIN=15;REQUEST_GAP_SHARE=0.5
     # What the briefing alerts are derived from; `not_checked` names those the save does not hold.
     ALERT_CHECKS=('fuel','stability','political_power','focus','research','production','air')
+    ALERT_SOURCE={'FUEL_LOW':'fuel','BASE_STABILITY_LOW':'stability','POLITICAL_POWER_AVAILABLE':'political_power','FOCUS_SLOT_CHECK':'focus','RESEARCH_SLOT_IDLE':'research','RESOURCE_DEFICIT':'production','FACTORY_REQUEST_FAR_ABOVE_ACTIVE':'production','AIR_MISSION_EFFECTIVENESS_LOW':'air'}
 
     def briefing(self,tag='',limit=20):
         tag,c=self.country(tag);d=self.details(tag,['politics','logistics','focus','army','production','research'],limit)
@@ -5276,9 +5277,26 @@ def compare_snapshots(before: Snapshot, after: Snapshot,tag='',debug=False):
         full=snapshot.provenance()
         return full if debug else {k:full.get(k) for k in ('save_id','filename','date','player','age_seconds')}
     af=a.focus(a.country(tag)[1]);bf=b.focus(b.country(tag)[1])
-    aa=(a.briefing(tag,200).get('alerts') or {}).get('items') or []
-    ba=(b.briefing(tag,200).get('alerts') or {}).get('items') or []
+    a_alerts=a.briefing(tag,200).get('alerts') or {}
+    b_alerts=b.briefing(tag,200).get('alerts') or {}
+    aa=a_alerts.get('items') or []
+    ba=b_alerts.get('items') or []
+    a_not=set(a_alerts.get('not_checked') or ())
+    b_not=set(b_alerts.get('not_checked') or ())
     a_codes={x['code'] for x in aa};b_codes={x['code'] for x in ba}
-    alerts_added=[dict(code=x['code'],priority=x['priority'],title=x['title']) for x in ba if x['code'] not in a_codes]
-    alerts_resolved=[dict(code=x['code'],priority=x['priority'],title=x['title']) for x in aa if x['code'] not in b_codes]
-    return dict(tag=tag,before=save_of(before),after=save_of(after),metrics=rows,new_completed_focuses=[x for x in bf['completed'] if x not in af['completed']],alerts_added=alerts_added,alerts_resolved=alerts_resolved,warnings=warnings,comparison_scope='Same player and game version, and the same game_unique_id when both saves carry one (a changed mod or DLC list is then a warning; without a common id it is refused). metrics lists every key number known in at least one of the saves: factories_owned.* are factory buildings in owned states, resource_deficits.* unmet resource needs; alerts_added / alerts_resolved list briefing alert codes that appeared or cleared between the two saves. No per-day rates are inferred.')
+    alerts_added=[];alerts_resolved=[];alerts_uncertain=[]
+    for x in ba:
+        if x['code'] in a_codes:continue
+        src=Intelligence.ALERT_SOURCE.get(x['code'])
+        if src is not None and src in a_not:
+            alerts_uncertain.append(dict(code=x['code'],priority=x['priority'],title=x['title'],status='not_checked_before',check=src))
+        else:
+            alerts_added.append(dict(code=x['code'],priority=x['priority'],title=x['title']))
+    for x in aa:
+        if x['code'] in b_codes:continue
+        src=Intelligence.ALERT_SOURCE.get(x['code'])
+        if src is not None and src in b_not:
+            alerts_uncertain.append(dict(code=x['code'],priority=x['priority'],title=x['title'],status='not_checked_after',check=src))
+        else:
+            alerts_resolved.append(dict(code=x['code'],priority=x['priority'],title=x['title']))
+    return dict(tag=tag,before=save_of(before),after=save_of(after),metrics=rows,new_completed_focuses=[x for x in bf['completed'] if x not in af['completed']],alerts_added=alerts_added,alerts_resolved=alerts_resolved,alerts_uncertain=alerts_uncertain,warnings=warnings,comparison_scope='Same player and game version, and the same game_unique_id when both saves carry one (a changed mod or DLC list is then a warning; without a common id it is refused). metrics lists every key number known in at least one of the saves: factories_owned.* are factory buildings in owned states, resource_deficits.* unmet resource needs; alerts_added / alerts_resolved list briefing alert codes that appeared or cleared when both saves held the data to evaluate them, and alerts_uncertain lists alerts whose underlying check was absent in one save. No per-day rates are inferred.')
