@@ -39,21 +39,24 @@ each of them as well.
 
 ## The findings
 
-| Area | Findings | Fixed | Open | Other |
-|---|---|---|---|---|
-| [Reading saves, the parser and the command line](audit/saves.md) | 55 | 50 | 4 | 1 |
-| [Game files and the map](audit/game-files.md) | 75 | 68 | 7 | 0 |
-| [Requirements, available actions, peace conferences and estimates](audit/rules.md) | 94 | 80 | 14 | 0 |
-| [Campaign answers](audit/campaign.md) | 198 | 166 | 27 | 5 |
-| [Routing, countries, save selection and status](audit/service.md) | 91 | 87 | 2 | 2 |
-| [What the assistant sees: tools, arguments, size limit and protocol](audit/interface.md) | 74 | 73 | 0 | 1 |
-| [The advisor skill](audit/skill.md) | 26 | 22 | 3 | 1 |
-| [Installing, packaging, dependencies and releases](audit/install.md) | 79 | 70 | 0 | 9 |
-| [Documents and tests](audit/docs.md) | 70 | 68 | 1 | 1 |
+| Area | Counted | Fixed | Open | Decided differently | Dropped |
+|---|---:|---:|---:|---:|---:|
+| [Reading saves, the parser and the command line](audit/saves.md) | 54 | 50 | 4 | 0 | 1 |
+| [Game files and the map](audit/game-files.md) | 75 | 68 | 7 | 0 | 0 |
+| [Requirements, available actions, peace conferences and estimates](audit/rules.md) | 94 | 80 | 14 | 0 | 0 |
+| [Campaign answers](audit/campaign.md) | 193 | 166 | 27 | 0 | 5 |
+| [Routing, countries, save selection and status](audit/service.md) | 89 | 87 | 2 | 0 | 2 |
+| [What the assistant sees: tools, arguments, size limit and protocol](audit/interface.md) | 73 | 73 | 0 | 0 | 1 |
+| [The advisor skill](audit/skill.md) | 25 | 22 | 3 | 0 | 1 |
+| [Installing, packaging, dependencies and releases](audit/install.md) | 77 | 70 | 0 | 7 | 2 |
+| [Documents and tests](audit/docs.md) | 69 | 68 | 1 | 0 | 1 |
+| **Total** | **749** | **684** | **58** | **7** | **13** |
 
-Each entry gives the finding's number, its severity and the line in the file as it was in
-version 1.0.0 (commit `7a7f226`), then the finding in one sentence, then what was done and the
-test that now guards it. Tests are named as `file::function`; run one with
+The nine area pages hold all 762 recorded entries (749 counted findings plus the 13
+dropped reports listed [below](#reported-and-dropped)). Each entry gives the finding's
+number, its severity and the line in the file as it was in version 1.0.0 (commit
+`7a7f226`), then the finding in one sentence, then what was done and, for code fixes,
+the test that now guards it. Tests are named as `file::function`; run one with
 `python -m pytest "<that text>"`.
 
 ## The most serious findings
@@ -93,8 +96,9 @@ test that now guards it. Tests are named as `file::function`; run one with
 
 ## Decided differently
 
-Two findings were settled in another way than the finding proposed, and one question
-(five findings) is left to the copyright holder.
+Two findings were settled in another way than the finding proposed, and one
+licence-metadata question (five findings) was resolved by the copyright holder as
+`AGPL-3.0-only`.
 
 - **docs-18** · low · line 9<br>
   Licence grant differs: metadata says AGPL-3.0-or-later, all prose says AGPL v3.0 with no "or later"<br>
@@ -166,7 +170,10 @@ into them again.
 
 ## Checking the record
 
-Every fixed finding names a test. The whole suite runs with:
+Code fixes name their regression test: 600 of the 684 fixed entries cite an explicit
+test node directly (496 distinct tests across the suite). The remaining 84 cover
+documentation-only edits, dead-code or comment cleanups, repository metadata or broader
+work verified by CI and release scripts. The whole suite runs with:
 
 ```sh
 python -m pytest

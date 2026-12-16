@@ -16,7 +16,7 @@ changed (step 5) is shown to you first and backed up.
 Co-Pilot is written in Python, so Python has to be on the PC.
 
 1. Open <https://www.python.org/downloads/> and download Python for Windows
-   (3.15 or newer is recommended; 3.11 is the oldest that works).
+   (the latest stable 3.15.x or newer is recommended; 3.11 is the oldest that works).
 2. Run the download and accept the suggested options.
 3. Check it: open the **Start** menu, type `PowerShell`, press Enter, then type
 
@@ -30,9 +30,11 @@ Co-Pilot is written in Python, so Python has to be on the PC.
 
 ## 2. Download Co-Pilot
 
-1. Download the ZIP: on the [project page](https://github.com/nord1618/hoi4-copilot)
-   click the green **Code** button, then **Download ZIP**
-   ([direct link](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip)).
+1. Open the [latest release](https://github.com/nord1618/hoi4-copilot/releases/latest)
+   and download `HOI4-Copilot-<version>.zip` under **Assets** (optional: also download
+   the `.sha256` file and verify it with
+   `Get-FileHash .\HOI4-Copilot-<version>.zip -Algorithm SHA256` in PowerShell; see
+   [Verifying a release checksum](INSTALL.md#verifying-a-release-checksum-optional)).
 2. In File Explorer, right-click the ZIP, choose **Extract All…** and extract it to a
    short folder that you will keep, for example `C:\HOI4-Copilot`.
 
@@ -202,7 +204,9 @@ In **Command Prompt** (`cmd.exe`), use double quotes.
 
 ## Updating
 
-1. Download the new ZIP and extract it to a new folder next to the old one.
+1. Download the new release ZIP from the
+   [Releases page](https://github.com/nord1618/hoi4-copilot/releases/latest) and extract
+   it to a new folder next to the old one.
 2. Quit your assistant, then double-click `install-windows.bat` in the new folder and
    choose your assistant again, so its settings point at the new folder.
 3. Delete the old folder.

@@ -518,8 +518,8 @@ class Intelligence:
                 if rec.get('category')!=idea_cat or key==cur_key:continue
                 b=rec['block']
                 if settled(b.block('allowed')) is False or settled(b.block('visible')) is False:continue
-                if b.get('removal_cost')==-1 and b.block('available') is None:
-                    # Left out, and said so: whether the game offers such a law has to be read in game.
+                if b.get('removal_cost')==-1 and b.block('available') is None and b.get('default')!='yes':
+                    # Left out, and said so: script-only / non-default laws without an available block are checked in game.
                     not_listed.append(dict(key=key,name=gd.name(key) or key));continue
                 reqs=list(rem_reqs)+requirements(b.block('available'))
                 cost=number(b.get('cost'))
@@ -1100,7 +1100,14 @@ class Intelligence:
                 wars.append(keyed('opponent',other if own else (b if a==tag else a),w.scalars()))
         for p in pairs:p['name']=self.country_name(p['subject'] if p['overlord']==tag else p['overlord'])
         faction=self.faction_of(tag) if limit is None else self.faction_of(tag,limit)
-        out=dict(subjects=[p for p in pairs if p['overlord']==tag],overlords=[p for p in pairs if p['subject']==tag],war_relations=wars,wargoals=self.country_wargoals(tag,c),active_justifications=[p.scalars() for p in blocks(c.block('diplomacy'),'timed_wargoal')] if c.block('diplomacy') is not None else None,layout_present=c.block('diplomacy') is not None,evidence='puppet and war_relation records under diplomacy/active_relations of every country (a relation is saved once, by the overlord or by the country listed first) plus direct/root diplomacy; bilateral war relations are not grouped wars',faction=faction,in_faction=faction is not None,guarantees=self.guarantees(tag))
+        justifications=[]
+        for p in blocks(child(c.block('politics'),'timed_activities'),'timed_wargoal')+blocks(c.block('diplomacy'),'timed_wargoal'):
+            row=dict(p.scalars())
+            st=[x for x in bare(p.block('states')) if isinstance(x,int) and not isinstance(x,bool)]
+            if st:row['states']=st
+            justifications.append(row)
+        has_just_layout=child(c.block('politics'),'timed_activities') is not None or c.block('diplomacy') is not None
+        out=dict(subjects=[p for p in pairs if p['overlord']==tag],overlords=[p for p in pairs if p['subject']==tag],war_relations=wars,wargoals=self.country_wargoals(tag,c),active_justifications=justifications if has_just_layout else None,layout_present=c.block('diplomacy') is not None,evidence='puppet and war_relation records under diplomacy/active_relations of every country (a relation is saved once, by the overlord or by the country listed first) plus direct/root diplomacy; active_justifications from politics/timed_activities/timed_wargoal (with diplomacy/timed_wargoal fallback); bilateral war relations are not grouped wars',faction=faction,in_faction=faction is not None,guarantees=self.guarantees(tag))
         if limit is None:return out
         legends={}
         for key in ('subjects','overlords'):
@@ -1194,8 +1201,22 @@ class Intelligence:
         techs = [dict(id=k,level=b.get('level'),research_points=b.get('research_points')) for k,b in named_children(tech_container) if number(b.get('level')) is not None and b.get('level')>0]
         status = child(technology,'slots')
         if status is None:status=first_block(c,'research','research_status')
-        slots = [keyed('key',k,b.scalars()) for k,b in named_children(status)]
-        return dict(research_slots=c.get('research_slot',c.get('research_slots')), researched_tech_count=len(techs) if c.block('technology') is not None else None, technologies=bounded(techs,limit), active_research=bounded(slots,limit), active_layout_present=status is not None, evidence='technology/technologies (or technology) children with positive level; technology/slots (or research / research_status) child scalars')
+        slots=[];empty_entries=[]
+        for k,b in named_children(status):
+            if k.lower()=='empty':empty_entries.append(b.scalars())
+            else:slots.append(keyed('key',k,b.scalars()))
+        total_slots=number(c.get('research_slot',c.get('research_slots')))
+        idle_slots=None
+        if status is not None:
+            if empty_entries:
+                idle_slots=len(empty_entries)
+            elif total_slots is not None and len(slots)>=int(total_slots):
+                idle_slots=0
+        saved_days=[number(x.get('points')) for x in empty_entries if number(x.get('points')) is not None]
+        out=dict(research_slots=c.get('research_slot',c.get('research_slots')), researched_tech_count=len(techs) if c.block('technology') is not None else None, technologies=bounded(techs,limit), active_research=bounded(slots,limit), active_layout_present=status is not None, evidence='technology/technologies (or technology) children with positive level; technology/slots (or research / research_status) child scalars (empty={ points=... } idle slots are counted in idle_research_slots / empty_slot_saved_days, not active_research)')
+        if idle_slots is not None:out['idle_research_slots']=idle_slots
+        if saved_days:out['empty_slot_saved_days']=saved_days
+        return out
 
     def army(self,c,limit,tag=None):
         units=c.block('units')
@@ -3124,6 +3145,7 @@ class Intelligence:
         up_prog=number(ia.get('upgrade_progress')) if number(ia.get('upgrade_progress')) is not None else number(ia.get('current_upgrade_progress'))
         in_prog=dict(key=cur_up,name=gd.name(cur_up) or cur_up if gd else cur_up,progress_days=up_prog) if isinstance(cur_up,str) and cur_up else None
         created=ia.get('is_created')
+        in_creation=ia.get('in_creation')=='yes'
         avail_upgrades=[]
         if ia_saved is not None and gd is not None and u_defs:
             ctx=_context(self,tag,c)
@@ -3141,6 +3163,7 @@ class Intelligence:
                 failed=[_rule_text(e) for e,r in reqs if r is False];unknown=[_rule_text(e) for e,r in reqs if r is None]
                 if in_prog is not None:failed.insert(0,f'another upgrade is in progress ({cur_up})')
                 if created=='no':failed.insert(0,'the agency is not created')
+                elif in_creation and created!='yes':failed.insert(0,'the agency is still being created')
                 elif created!='yes':unknown.insert(0,'is_created is not saved for this agency')
                 ready=False if failed else (None if unknown else True)
                 nxt_lb=levels[cur_lvl] if cur_lvl<len(levels) else Block('')
@@ -3161,6 +3184,8 @@ class Intelligence:
         if ia_saved is not None:
             agency=dict(
                 is_created=created=='yes',
+                in_creation=True if in_creation and created!='yes' else None,
+                creation_progress_days=up_prog if in_creation and created!='yes' and in_prog is None else None,
                 name=ia.get('name'),
                 defense=number(ia.get('defense')),
                 operative_slots=dict(usable=number(ia.get('usable_operative_slots')),max=number(ia.get('max_operative_count'))),
@@ -3286,8 +3311,9 @@ class Intelligence:
         avail_ops={};ops_rows_cut={};targets_with_rows=0
         if gd is not None and u_defs:
             ctx=_context(self,tag,c)
-            # An operative that is captured or already on an operation cannot be sent on another one.
-            free_ops=[o for o in active_ops if o.get('state')!='captured' and 'operation_id' not in o and o['id'] not in on_operation]
+            # An operative that is captured (on_capture / captured), on cooldown, or already on an operation cannot be sent on another one.
+            busy_states={'captured','on_capture','on_cooldown','on_operation'}
+            free_ops=[o for o in active_ops if o.get('state') not in busy_states and 'operation_id' not in o and o['id'] not in on_operation]
             busy=len(active_ops)-len(free_ops)
             # A target without a network block has no network (0) when the save lists networks at all.
             no_network=0.0 if self.root.block('strategic_operatives') is not None else None
@@ -3766,7 +3792,9 @@ class Intelligence:
             expire=b.get('expire')
             if isinstance(expire,str) and game_days(expire) is not None and not expire.startswith('1.1.1'):
                 row['expire']=expire;left=days_between(self.root.get('date'),expire)
-                if left is not None:row['days_left']=left
+                if left is not None:
+                    row['days_left']=left
+                    if left<0:row['expired']=True
             out.append(row)
         return out
 
@@ -3993,8 +4021,8 @@ class Intelligence:
         conflicts.sort(key=lambda x:'player_summary' not in x)
         allies=self.allies_of(player) if player is not None else set()
         wg=self.all_wargoals()
-        # Held wargoals that are not yet a war: the countries that can declare war now.
-        pending=[w for w in wg if not w['at_war']]
+        # Held wargoals that are not yet a war and have not expired: the countries that can declare war now.
+        pending=[w for w in wg if not w['at_war'] and not w.get('expired')]
         involving=[w for w in pending if w['target'] in allies or w['actor'] in allies]
         against=[w for w in involving if w['target'] in allies and w['actor'] not in allies]
         ours=[w for w in involving if w['actor'] in allies and w['target'] not in allies]
@@ -5100,7 +5128,7 @@ class Intelligence:
 
     REQUEST_GAP_MIN=15;REQUEST_GAP_SHARE=0.5
     # What the briefing alerts are derived from; `not_checked` names those the save does not hold.
-    ALERT_CHECKS=('fuel','stability','political_power','focus','production','air')
+    ALERT_CHECKS=('fuel','stability','political_power','focus','research','production','air')
 
     def briefing(self,tag='',limit=20):
         tag,c=self.country(tag);d=self.details(tag,['politics','logistics','focus','army','production','research'],limit)
@@ -5133,6 +5161,18 @@ class Intelligence:
             now=f' ({saved:g} now)' if saved is not None else ' (how many are saved now is not in the save)'
             alert('medium' if saved is None or saved>=cap else 'info','FOCUS_SLOT_CHECK','No focus selected',{'focus_current':f['current'],'focus_layout_present':True,'saved_progress_days':saved,'saved_progress_max_days':cap,'completed_count':f['completed_count']},
                   f'Choose the next focus. Up to {cap:g} days are saved while none is selected{now}, so time is lost only once {cap:g} are saved.')
+        res=s['research']
+        if not res['active_layout_present'] or res.get('idle_research_slots') is None:not_checked.append('research')
+        elif res['idle_research_slots']>0:
+            idle=res['idle_research_slots']
+            game=getattr(self,'game',None)
+            rcap=game.define_number('NTechnology.BASE_RESEARCH_POINTS_SAVED',30) if game is not None else 30
+            saved_list=res.get('empty_slot_saved_days') or []
+            max_saved=max(saved_list) if saved_list else None
+            ev=dict(idle_research_slots=idle,research_slots=res.get('research_slots'),active_count=len(res['active_research']['items']),saved_days_max=rcap)
+            if saved_list:ev['empty_slot_saved_days']=saved_list
+            alert('medium' if max_saved is None or max_saved>=rcap else 'info','RESEARCH_SLOT_IDLE',f'{idle} idle research slot' + ('s' if idle!=1 else ''),ev,
+                  f'Assign a technology to every idle research slot. Up to {rcap:g} research days are banked per idle slot before time is lost.')
         factory=s['production']['factory_summary']
         if not s['production']['layout_present']:not_checked.append('production')
         deficits=factory['resource_deficits']
@@ -5236,4 +5276,9 @@ def compare_snapshots(before: Snapshot, after: Snapshot,tag='',debug=False):
         full=snapshot.provenance()
         return full if debug else {k:full.get(k) for k in ('save_id','filename','date','player','age_seconds')}
     af=a.focus(a.country(tag)[1]);bf=b.focus(b.country(tag)[1])
-    return dict(tag=tag,before=save_of(before),after=save_of(after),metrics=rows,new_completed_focuses=[x for x in bf['completed'] if x not in af['completed']],warnings=warnings,comparison_scope='Same player and game version, and the same game_unique_id when both saves carry one (a changed mod or DLC list is then a warning; without a common id it is refused). metrics lists every key number known in at least one of the saves: factories_owned.* are factory buildings in owned states, resource_deficits.* unmet resource needs. No per-day rates are inferred.')
+    aa=(a.briefing(tag,200).get('alerts') or {}).get('items') or []
+    ba=(b.briefing(tag,200).get('alerts') or {}).get('items') or []
+    a_codes={x['code'] for x in aa};b_codes={x['code'] for x in ba}
+    alerts_added=[dict(code=x['code'],priority=x['priority'],title=x['title']) for x in ba if x['code'] not in a_codes]
+    alerts_resolved=[dict(code=x['code'],priority=x['priority'],title=x['title']) for x in aa if x['code'] not in b_codes]
+    return dict(tag=tag,before=save_of(before),after=save_of(after),metrics=rows,new_completed_focuses=[x for x in bf['completed'] if x not in af['completed']],alerts_added=alerts_added,alerts_resolved=alerts_resolved,warnings=warnings,comparison_scope='Same player and game version, and the same game_unique_id when both saves carry one (a changed mod or DLC list is then a warning; without a common id it is refused). metrics lists every key number known in at least one of the saves: factories_owned.* are factory buildings in owned states, resource_deficits.* unmet resource needs; alerts_added / alerts_resolved list briefing alert codes that appeared or cleared between the two saves. No per-day rates are inferred.')

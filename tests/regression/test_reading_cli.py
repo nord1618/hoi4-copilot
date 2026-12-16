@@ -185,3 +185,38 @@ def test_command_line_folders_win_over_the_environment_and_keep_the_game_folder(
     assert status['game_dir'] == str(game.resolve())              # the one setting that still comes from the environment
     status = json.loads(run_cli(['doctor'], env).stdout)['data']
     assert status['data_dir'] == str(from_env.resolve())
+
+
+def test_cli_call_and_presenter_agree_on_values_with_distinct_envelopes_and_limits(tmp_path):
+    from hoi4_copilot.present import Presenter
+    from hoi4_copilot.saves import Config
+    from hoi4_copilot.service import Service
+
+    fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'campaign.hoi4'
+    saves = tmp_path / 'saves'
+    saves.mkdir()
+    (saves / 'campaign.hoi4').write_text(fixture.read_text(encoding='utf-8'), encoding='utf-8')
+    env = child_env(home=tmp_path, HOI4_DATA_DIR=tmp_path, HOI4_SAVE_DIRS=saves,
+                    HOI4_GAME_DIR=tmp_path / 'no-game', HOI4_TOOLS='hoi4_list_saves', HOI4_MAX_RESPONSE_CHARS='4000')
+    done = run_cli(['--save-dir', saves, 'call', 'hoi4_get_campaign_briefing',
+                    '--args', json.dumps({'save_name': 'campaign.hoi4'})], env)
+    assert done.returncode == 0
+    cli_result = json.loads(done.stdout)
+
+    svc = Service(Config(data_dir=tmp_path, save_dirs=[saves], game_dir=tmp_path / 'no-game'))
+    full_presenter = Presenter(svc, budget=36000, tools='all')
+    wire, text, is_error = full_presenter.call('hoi4_get_campaign_briefing', {'save_name': 'campaign.hoi4'})
+    assert not is_error and wire['success'] is True and cli_result['success'] is True
+    assert cli_result['data']['metrics']['fuel'] == wire['data']['metrics']['fuel'] == 100
+    assert cli_result['data']['metrics']['fuel_capacity_pct'] == wire['data']['metrics']['fuel_capacity_pct'] == 10.0
+    # CLI prints the direct service envelope; Presenter strips service bookkeeping and enforces tool/budget limits.
+    assert {'elapsed_ms', 'notes', 'schema_version'} <= set(cli_result)
+    assert 'elapsed_ms' not in wire and 'schema_version' not in wire
+
+    tight_presenter = Presenter(svc, budget=4000, tools='all')
+    _, tight_text, tight_err = tight_presenter.call('hoi4_get_campaign_briefing', {'save_name': 'campaign.hoi4'})
+    assert not tight_err and len(tight_text) <= 4000 and len(done.stdout) > len(tight_text)
+
+    restricted = Presenter(svc, tools='hoi4_list_saves')
+    refused, _, refused_err = restricted.call('hoi4_get_campaign_briefing', {'save_name': 'campaign.hoi4'})
+    assert refused_err and refused['error']['code'] == 'TOOL_NOT_ENABLED'

@@ -11,6 +11,7 @@ import io
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 import threading
@@ -122,6 +123,34 @@ def _default_data_dir():
     return next((c for c in candidates if c.is_dir()), candidates[0] if candidates else None)
 
 
+_VDF_PATH = re.compile(r'"path"\s+"((?:[^"\\]|\\.)+)"', re.IGNORECASE)
+_VDF_MAX_BYTES = 1024 * 1024
+
+
+def _steam_library_roots(steam_roots):
+    """Additional Steam library folders listed in steamapps/libraryfolders.vdf or
+    config/libraryfolders.vdf of any existing Steam installation."""
+    extra = []
+    for root in steam_roots:
+        if root is None or not root.is_absolute():
+            continue
+        for sub in (('steamapps', 'libraryfolders.vdf'), ('config', 'libraryfolders.vdf')):
+            vdf = root.joinpath(*sub)
+            try:
+                if not vdf.is_file() or vdf.stat().st_size > _VDF_MAX_BYTES:
+                    continue
+                text = vdf.read_text(encoding='utf-8-sig', errors='replace')
+            except OSError:
+                continue
+            for m in _VDF_PATH.finditer(text):
+                raw = m.group(1).replace('\\\\', '\\').replace('\\"', '"')
+                if raw:
+                    cand = Path(raw)
+                    if cand.is_absolute() and cand not in extra:
+                        extra.append(cand)
+    return extra
+
+
 def game_dir_candidates(platform=None, home=None, env=None):
     """Where the game is installed by default on this system. Every candidate is an
     absolute path of this platform: a Windows drive path means "the working directory"
@@ -132,15 +161,21 @@ def game_dir_candidates(platform=None, home=None, env=None):
     if platform == 'win32':
         steam = [Path(env[name]) / 'Steam' for name in ('ProgramFiles(x86)', 'ProgramFiles') if env.get(name)]
         steam += [Path('C:/Program Files (x86)/Steam'), Path('C:/Program Files/Steam'), Path('D:/SteamLibrary')]
+        steam += _steam_library_roots(steam)
         found = [root.joinpath(*STEAM_GAME) for root in steam]
     elif platform == 'darwin':
         found = [Path('/Applications/hoi4.app/Contents/Game')]
         if home is not None:
-            found.append(home.joinpath('Library', 'Application Support', 'Steam', *STEAM_GAME))
+            steam_root = home / 'Library' / 'Application Support' / 'Steam'
+            found.append(steam_root.joinpath(*STEAM_GAME))
+            for lib in _steam_library_roots([steam_root]):
+                found.append(lib.joinpath(*STEAM_GAME, 'hoi4.app', 'Contents', 'Game'))
+                found.append(lib.joinpath(*STEAM_GAME))
     elif home is not None:
         steam = [home / '.local' / 'share' / 'Steam', home / '.steam' / 'steam',
                  home / '.var' / 'app' / 'com.valvesoftware.Steam' / '.local' / 'share' / 'Steam',
                  home / 'snap' / 'steam' / 'common' / '.local' / 'share' / 'Steam']
+        steam += _steam_library_roots(steam)
         found = [root.joinpath(*STEAM_GAME) for root in steam]
     else:
         found = []

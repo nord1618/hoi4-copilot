@@ -155,8 +155,8 @@ names one of the pinned packages, and before each release.
 
 ## Making a release
 
-Players download the source ZIP that GitHub builds from the `main` branch, so what is
-on `main` is what they install. Keep `main` working, and make changes on a branch with
+Players download the packaged release ZIP from the latest tagged GitHub Release, while
+`main` is the development branch. Keep `main` working, and make changes on a branch with
 a pull request so CI runs first.
 
 1. Set the version in `src/hoi4_copilot/__init__.py`. It is the only place: the package
@@ -165,13 +165,17 @@ a pull request so CI runs first.
 3. Run `scripts/generate_catalog.py` and the checks. `scripts/release.py --check` must
    pass.
 4. Merge to `main` when CI is green on all three systems.
-5. Tag the commit (`git tag v1.2.3 && git push origin v1.2.3`) and, if you like, create
-   a GitHub Release from the tag with the changelog section as its text.
+5. From the clean tagged commit, run `python scripts/release.py` to build
+   `dist/HOI4-Copilot-<version>.zip` and its `.sha256` checksum.
+6. Tag the commit (`git tag v1.2.3 && git push origin v1.2.3`) and create a GitHub Release
+   from the tag with the changelog section as its body, attaching both
+   `dist/HOI4-Copilot-<version>.zip` and `dist/HOI4-Copilot-<version>.zip.sha256`. Leave
+   earlier tags intact.
 
-`python scripts/release.py` builds `dist/HOI4-Copilot-<version>.zip` with a checksum
-from the committed files, with the same content as GitHub's source ZIP, if you want to
-hand someone a file directly. `python scripts/check_player_zip.py` builds it as well and
-then installs from it the way a player would.
+`python scripts/check_player_zip.py` builds the release ZIP and installs from it the way
+a player would. GitHub's auto-generated "Source code (zip)" archive contains the same
+tracked files, but its checksum differs from `HOI4-Copilot-<version>.zip.sha256`, so
+always attach the built ZIP and checksum together.
 
 The project is not published on PyPI. `pip install .` from the folder works and is what
 the installer does; a source distribution built from the tree would lack the documents,

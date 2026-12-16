@@ -22,7 +22,7 @@ About ten minutes. You need the game, an assistant app and Python.
 | | Windows | macOS |
 |---|---|---|
 | **1. Python** | Install it from [python.org](https://www.python.org/downloads/) | Install it from [python.org](https://www.python.org/downloads/) |
-| **2. Co-Pilot** | [Download the ZIP](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip) and extract it to a folder you keep, such as `C:\HOI4-Copilot` | [Download the ZIP](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip), unpack it and move the folder somewhere it can stay |
+| **2. Co-Pilot** | Download `HOI4-Copilot-<version>.zip` from the [latest release](https://github.com/nord1618/hoi4-copilot/releases/latest) and extract it to a folder you keep, such as `C:\HOI4-Copilot` | Download `HOI4-Copilot-<version>.zip` from the [latest release](https://github.com/nord1618/hoi4-copilot/releases/latest), unpack it and move the folder somewhere it can stay |
 | **3. Installer** | Double-click `install-windows.bat` | Double-click `install-macos.command` |
 | **Full guide** | **[Install on Windows](docs/WINDOWS.md)** | **[Install on macOS](docs/MACOS.md)** |
 

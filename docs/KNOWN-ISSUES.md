@@ -17,28 +17,29 @@ happens, what is not read at all, and which limits apply.
 - Estimates (stability, war support, political power, factories, peace prices) name
   what they could not count. When they differ from the game's screen, the screen is
   right.
-- This version was checked with made-up saves and on macOS. A real campaign and a
-  real Windows desktop are the two checks that are still missing; see
-  [what has not been checked](#what-has-not-been-checked).
+- Version 1.2.0 was verified against real HOI4 1.19.3 saves and game files on macOS.
+  Windows- and Linux-specific folder discovery and a few interactive live-UI edge cases
+  still need verification; see [what has not been checked](#what-has-not-been-checked).
 
 ## What has not been checked
 
-Version 1.1.0 is the result of a [review of 1.0.0](AUDIT-1.0.0.md) that had no real
-campaign to work with. Every test builds a small made-up save and made-up game files.
-That proves that the code does what it means to do; it cannot prove that a real save is
-laid out the way the code expects.
+Version 1.1.0 was the result of a [review of 1.0.0](AUDIT-1.0.0.md) performed with
+synthetic saves, leaving 116 items in [Checks that need the real game](REAL-GAME-CHECKS.md).
+In 1.2.0, those checks were verified on macOS against real HOI4 1.19.3 saves and game files
+(confirming peace-conference bid status codes, full-control and split-state occupation
+semantics, research slot layouts, active justifications, operative states, technology path
+prerequisites and performance benchmarks, and fixing the discrepancies found). What still
+needs live verification:
 
-- **58 findings are open** because only the game can settle them, and **58 fixes rest
-  on an assumption** about a real save or a game rule.
-  [Checks that need the real game](REAL-GAME-CHECKS.md) lists all of them, each as a
-  check that takes a few minutes with the game.
-- **Windows and Linux**: finding the folders (a Documents folder moved by OneDrive,
-  Steam from Flatpak or Snap) and the installer were tested by simulating those systems
-  and are run by continuous integration. They were not tried by hand on a Windows
-  desktop for this release.
-- **Speed and memory** were measured with generated saves of about 54 MB: the first
-  call took 2 to 3 seconds and a history over 8 saves 14 to 16 seconds on a fast
-  laptop. A real late-game save can differ.
+- **Windows and Linux**: finding relocated Windows Documents folders (OneDrive Known Folder
+  Move), Windows autosave overlap, and Linux Flatpak/Snap or `XDG_DATA_HOME` layouts were
+  tested by simulating those systems and in CI, not by hand on Windows/Linux desktops.
+- **Interactive UI edge cases**: a handful of live-UI rules that static saves do not show
+  (for example Balance of Power boundary tie-breaking, a running mission whose `visible`
+  turns false, mixed player/neutral strait tooltips, and dual-role officer hiring).
+- **Speed and memory** on a real 95 MB 1944 save on Apple Silicon: first game-rule index
+  3.6 s (220 MB RSS), map load 1.1 s, first `hoi4_get_army_theatres` 4.8 s (warm 0.04 s),
+  `hoi4_get_campaign_history` across 8 late-game saves (60-88 MB each) 27.7 s.
 
 If an answer contradicts what the game shows, please
 [report it](../CONTRIBUTING.md#reporting-a-problem) with the in-game date and both
@@ -71,14 +72,14 @@ the save and the game files, and says which parts it had to leave out.
 | Political power per day | `daily_estimate` adds what the save shows. The upkeep of improving relations and some event-only modifiers are not in the save; `not_counted` names what was skipped. A requirement on `political_power_daily` stays `unknown`. |
 | Factories | Factories in occupied states are not computed: the construction panel carries `not_counted` with a note. A state you own that another country controls is left out of your total and reported as `in_owned_states_held_by_others`. When the rule for non-core states cannot be read, `owned_between` gives a range. |
 | Consumer goods | Two rules are not modelled and no note marks them: how the share an overlord takes (`mic_to_overlord_factor`) meets the minimum consumer goods, and how exported resources are split by trade influence. |
-| Peace conference prices | The price of a state follows the game's cost modifiers. Reading the saved bid status (standing, contested, dropped) and the surcharges built on it (x1.15, x1.2) is not confirmed on a save from the middle of a conference. Demands to change a government or liberate a country are not priced. |
-| Peace score left over | As far as is known, score you do not spend buys nothing later. The save cannot confirm this. |
-| World tension | `world_tension_raw` is the number as saved. Whether a save writes it as a share or as points is unconfirmed; `world_tension_pct` is left out when the number cannot be a share. |
-| Special projects, air wings, agency upgrades | The unit of several saved progress and strength numbers is unconfirmed. They are passed on as saved, under keys ending in `_raw` or with a note. |
-| Research | The scalars of a research slot are passed on as saved; which of them is the progress is unconfirmed. |
-| Technology prerequisites | When a technology has several parents the files do not say whether one is enough; `prerequisite_techs_note` says so. |
-| Full control of a state | `has_full_control_of_state` and `is_fully_controlled_by` are read as "holds every province", whoever owns the state. This follows how the game's rules use them and is not confirmed in the game. |
-| Who controls a state | Some answers read the controller saved on the state, others the controllers saved on its provinces. A save that writes only one of them can get answers that disagree. |
+| Peace conference prices | The price of a state follows the game's cost modifiers. Bid status codes (2 = standing, 3 = contested, 4 = dropped) and turn counting were confirmed on real 1.19.3 conference saves; exact state-value UI tooltip lines remain worth spot-checking in game. Demands to change a government or liberate a country are not priced. |
+| Peace score left over | As far as is known, score you do not spend buys nothing later (confirmed absent from finished conference saves). |
+| World tension | Confirmed on 1.19.3 saves: stored under root `threat` in percentage points (0-100+). |
+| Special projects, air wings, agency upgrades | Confirmed on 1.19.3 saves: `project_progress` is 0-100 %, `air_wings/count` matches actual aircraft count, and `upgrade_progress` is in days. |
+| Research | Idle slots (`empty={ points=... }`) are reported under `idle_research_slots` / `empty_slot_saved_days` and raise `RESEARCH_SLOT_IDLE` in the briefing; active slots expose saved scalars such as `points_factor`. |
+| Technology prerequisites | Incoming tree paths (`prerequisite_techs_any_of`) are OR (any one parent suffices, confirmed on real 1.19.3 saves); explicit `dependencies` (`prerequisite_techs_all_of`) are AND. Unlinked `sub_technologies` still note their parent. |
+| Full control of a state | Confirmed on 1.19.3 docs and saves: `has_full_control_of_state` / `is_fully_controlled_by` check full province control regardless of ownership, and province controllers omit only provinces held by the state owner. |
+| Who controls a state | Wholly occupied states carry both state and province controllers; split states write explicit province controllers for occupied provinces and omit owner-held provinces, matching `province_controllers()`. |
 | Kill ratio and casualties | During the first battles of a war the saved casualties can still read 0. |
 
 ## What a save does not hold

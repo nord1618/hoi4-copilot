@@ -160,12 +160,14 @@ Windows.
 |---|---|
 | `hoi4-copilot doctor` | Shows the version, the folders in use with their complete paths, whether the game files were found and the text-save setting. Reads only. |
 | `hoi4-copilot configure-text-saves` | Shows the change that would make the game write readable saves. With `--apply` it writes `save_as_binary=no` into the game's `settings.txt`, after saving a copy next to it. This is the only command in the project that changes a game file, and only when you run it. |
-| `hoi4-copilot call TOOL --args '{"…": "…"}'` | Calls one tool and prints the JSON an assistant would receive, for example `hoi4-copilot call hoi4_list_saves`. |
+| `hoi4-copilot call TOOL --args '{"…": "…"}'` | Calls one tool directly on the local service for debugging and prints its JSON, for example `hoi4-copilot call hoi4_list_saves`. An assistant can receive a shorter or differently formatted envelope depending on `HOI4_TOOLS` and `HOI4_MAX_RESPONSE_CHARS`. |
 | `hoi4-copilot serve` | Runs the MCP server on standard input and output. Assistants start it this way; typed in a terminal it simply waits. |
 
 ## Updating
 
-Co-Pilot is updated by replacing the folder and running the installer again.
+Download the latest release ZIP from the
+[Releases page](https://github.com/nord1618/hoi4-copilot/releases/latest), then replace
+the folder and run the installer again.
 
 - **From a ZIP**: unpack the new version to a new folder, quit your assistant, run the
   installer in the new folder and choose your assistant again so that its settings
@@ -174,7 +176,18 @@ Co-Pilot is updated by replacing the folder and running the installer again.
 - **From git**: `git pull`, then run the installer again. The installer copies the
   program into `.venv`, so a pull alone does not change what the assistant runs.
 
-To go back to an earlier version, do the same with the earlier ZIP or commit.
+To go back to an earlier version, do the same with the earlier release ZIP or commit.
+
+### Verifying a release checksum (optional)
+
+Each tagged release publishes `HOI4-Copilot-<version>.zip` alongside a matching
+`.sha256` file. The checksum matches that uploaded release ZIP, not GitHub's
+automatically generated "Source code (zip)" archive. To check it before unpacking:
+
+- **Windows (PowerShell)**: `Get-FileHash .\HOI4-Copilot-<version>.zip -Algorithm SHA256`
+- **Windows (Command Prompt)**: `certutil -hashfile HOI4-Copilot-<version>.zip SHA256`
+- **macOS**: `shasum -a 256 -c HOI4-Copilot-<version>.zip.sha256`
+- **Linux**: `sha256sum -c HOI4-Copilot-<version>.zip.sha256`
 
 The advisor skill is separate from the server: upload or copy it again after an update
 ([how](CLIENTS.md#the-advisor-skill-optional-recommended)).

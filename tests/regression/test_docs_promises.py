@@ -82,3 +82,114 @@ def test_the_tokenizer_in_use_keeps_the_operator_apart_from_the_name():
     assert clausewitz.sound(clausewitz.TOKEN)
     entry = clausewitz.Block('abc!=5').entries()[0]
     assert (entry.key, entry.operator, entry.value) == ('abc', '!=', 5)
+
+
+def test_audit_totals_and_real_game_checks_reconcile():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    audit_dir = root / 'docs' / 'audit'
+    summary = (root / 'docs' / 'AUDIT-1.0.0.md').read_text(encoding='utf-8')
+    checks = (root / 'docs' / 'REAL-GAME-CHECKS.md').read_text(encoding='utf-8')
+
+    seen, open_ids, direct_ids = set(), set(), set()
+    by_file = {}
+    for path in sorted(audit_dir.glob('*.md')):
+        counts = dict(counted=0, fixed=0, open=0, decided=0, dropped=0)
+        for block in re.split(r'\n(?=- \*\*)', path.read_text(encoding='utf-8'))[1:]:
+            match = re.match(r'- \*\*([A-Za-z0-9_-]+)\*\* · (?:high|medium|low) · [^\n<]+<br>\n(.*)', block, re.S)
+            assert match, f'unparsed audit entry in {path.name}: {block[:80]}'
+            fid, body = match.groups()
+            assert fid not in seen, f'duplicate audit ID {fid}'
+            seen.add(fid)
+            if '**Not confirmed.**' in body:
+                counts['dropped'] += 1
+            else:
+                counts['counted'] += 1
+                if '**Fixed.**' in body:
+                    counts['fixed'] += 1
+                    direct_ids.add(fid)
+                elif '**Fixed with' in body:
+                    counts['fixed'] += 1
+                elif '**Open' in body:
+                    counts['open'] += 1
+                    open_ids.add(fid)
+                elif any(tag in body for tag in ('**Resolved', '**Changed.**', '**Not changed.**')):
+                    counts['decided'] += 1
+                else:
+                    raise AssertionError(f'unknown audit disposition for {fid}')
+        by_file[path.name] = counts
+
+    assert len(seen) == 762
+    totals = {key: sum(row[key] for row in by_file.values()) for key in ('counted', 'fixed', 'open', 'decided', 'dropped')}
+    assert totals == {'counted': 749, 'fixed': 684, 'open': 58, 'decided': 7, 'dropped': 13}
+    assert len(direct_ids) == 570
+
+    # Every area row and the Total row in docs/AUDIT-1.0.0.md must agree with docs/audit/*.md.
+    table_rows = re.findall(r'^\| \[[^\]]+\]\(audit/([^)]+)\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$', summary, re.M)
+    assert len(table_rows) == len(by_file)
+    for filename, counted, fixed, opened, decided, dropped in table_rows:
+        assert by_file[filename] == dict(counted=int(counted), fixed=int(fixed), open=int(opened),
+                                         decided=int(decided), dropped=int(dropped)), filename
+    assert '| **Total** | **749** | **684** | **58** | **7** | **13** |' in summary
+    assert 'is left to the copyright holder' not in summary
+
+    # docs/REAL-GAME-CHECKS.md must list the exact 58 open findings plus 58 direct fixes on assumptions.
+    rgc_open, rgc_assumption, mode = [], [], None
+    for line in checks.splitlines():
+        if line.startswith('### Open findings:'):
+            mode = 'open'
+        elif line.startswith('### Fixed on an assumption:'):
+            mode = 'assumption'
+        elif line.startswith('## '):
+            mode = None
+        else:
+            item = re.match(r'^- \*\*([A-Za-z0-9_-]+)\*\*:', line)
+            if item and mode == 'open':
+                rgc_open.append(item.group(1))
+            elif item and mode == 'assumption':
+                rgc_assumption.append(item.group(1))
+    assert len(rgc_open) == 58 and set(rgc_open) == open_ids
+    assert len(rgc_assumption) == 58 and len(set(rgc_assumption)) == 58 and set(rgc_assumption) <= direct_ids
+    assert len(set(rgc_open) | set(rgc_assumption)) == 116
+
+
+def test_every_audit_test_reference_exists_in_the_test_suite():
+    import ast
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    audit_files = [root / 'docs' / 'AUDIT-1.0.0.md', *sorted((root / 'docs' / 'audit').glob('*.md'))]
+    refs = set()
+    fixed_with_test = fixed_without_test = 0
+    for path in audit_files:
+        text = path.read_text(encoding='utf-8')
+        refs.update(re.findall(r'tests/[A-Za-z0-9_./-]+::[A-Za-z0-9_]+', text))
+        if path.parent.name == 'audit':
+            for block in re.split(r'\n(?=- \*\*)', text)[1:]:
+                if '**Fixed.**' in block or '**Fixed with' in block:
+                    if re.search(r'tests/[A-Za-z0-9_./-]+::[A-Za-z0-9_]+', block):
+                        fixed_with_test += 1
+                    else:
+                        fixed_without_test += 1
+    assert (fixed_with_test, fixed_without_test, len(refs)) == (600, 84, 496)
+
+    defined = {}
+    for ref in sorted(refs):
+        rel, func = ref.split('::', 1)
+        if rel not in defined:
+            tree = ast.parse((root / rel).read_text(encoding='utf-8'), filename=rel)
+            defined[rel] = {node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        assert func in defined[rel], f'missing cited audit test {ref}'
+
+
+def test_player_guides_link_to_releases_not_moving_main():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    for rel in ('README.md', 'docs/WINDOWS.md', 'docs/MACOS.md', 'docs/INSTALL.md'):
+        text = (root / rel).read_text(encoding='utf-8')
+        assert 'archive/refs/heads/main.zip' not in text, rel
+        assert 'https://github.com/nord1618/hoi4-copilot/releases/latest' in text, rel

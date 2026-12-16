@@ -164,9 +164,10 @@ def held_sources(intel, tag, c):
             add('decision running', d, None, rec['block'].block('modifier'))
         else:
             miss('decision running', d, None, NOT_DEFINED)
-    # Targeted decisions running in their days_remove window are saved as active_targeted_decision with state="completed"
-    # and days > 0 (multiple concurrent targets of the same decision each contribute their modifier and are not deduplicated).
-    for b in blocks(ds, 'active_targeted_decision'):
+    # Targeted decisions running in their days_remove window are saved as active_targeted_decision /
+    # active_targeted_timed_decision with state="completed" and days > 0 (multiple concurrent targets
+    # of the same decision each contribute their modifier and are not deduplicated).
+    for b in blocks(ds, 'active_targeted_decision') + blocks(ds, 'active_targeted_timed_decision'):
         if b.get('state') != 'completed' or (number(b.get('days')) or 0) <= 0:
             continue
         d = b.get('decision')

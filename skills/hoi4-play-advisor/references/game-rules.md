@@ -74,11 +74,11 @@ The default search matches names and keys only. `match="text"` searches inside t
 
 ## Technologies
 
-- `prerequisite_techs` lists the technologies that lead to this one in the tree together with its
-  hard dependencies, in one list. `prerequisites_researched` names the ones the player has. The
-  data does not say whether one researched path is enough or all are needed: do not call a
-  technology blocked because one of several is missing. Say which are researched and point to the
-  research tree in game.
+- `prerequisite_techs_any_of` lists the technologies that lead to this one in the tree (OR: any one
+  researched path parent unlocks it). `prerequisite_techs_all_of` lists explicit `dependencies`
+  (AND: every one must be researched). `prerequisite_techs` keeps the combined list,
+  `prerequisites_researched` names the ones the country has, and `prerequisites_met` states whether
+  the prerequisite rules are satisfied.
 - `years_ahead_at_save` above 0 means the game makes it slower to research (ahead of time).
 
 ## Doctrines

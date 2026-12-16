@@ -11,7 +11,7 @@ from copy import deepcopy
 
 from .clausewitz import Block, value
 from .gamefiles import put, render
-from .triggers import IGNORE, _country, combine_and, combine_or, complete_context, entry, evaluate, flags_used, variables_used
+from .triggers import IGNORE, _country, combine_and, combine_or, complete_context, entry, evaluate, flags_used, split_branches, variables_used
 
 MAX_RULE = 90
 MAX_FAILED, MAX_UNKNOWN = 3, 2
@@ -113,14 +113,14 @@ def _expand(entries, ctx, state, keep_from):
                 out.append((e, None))
                 i = j
                 continue
-            for x in chain:
-                cond = True if x.key.lower() == 'else' else evaluate(x.value.block('limit'), ctx, state)
+            for branch_entry, bkind, limit, body in [b for x in chain for b in split_branches(x)]:
+                cond = True if bkind == 'else' or limit is None else evaluate(limit, ctx, state)
                 if cond is None:
                     # Which branch applies is not known: the chain is one unknown requirement.
-                    out.append((x, None))
+                    out.append((branch_entry, None))
                     break
                 if cond:
-                    out.extend(_expand([y for y in x.value.entries() if y.key != 'limit'], ctx, state, keep_from))
+                    out.extend(_expand(body, ctx, state, keep_from))
                     break
             i = j
             continue
@@ -242,15 +242,16 @@ def _targeted_decision_status(c):
     ds = c.block('decision_status')
     if ds is None:
         return out
-    for b in ds.blocks('active_targeted_decision'):
-        d, tgt, st, days = b.get('decision'), b.get('target'), b.get('state'), b.get('days')
-        if not isinstance(d, str) or tgt is None:
-            continue
-        tkey = str(tgt)
-        if st == 're_enable_cooldown' and isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0:
-            out[(d, tkey)] = 'cooldown'
-        elif st in ('completed', 'active') and isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0:
-            out.setdefault((d, tkey), 'active')
+    for name in ('active_targeted_decision', 'active_targeted_timed_decision'):
+        for b in ds.blocks(name):
+            d, tgt, st, days = b.get('decision'), b.get('target'), b.get('state'), b.get('days')
+            if not isinstance(d, str) or tgt is None:
+                continue
+            tkey = str(tgt)
+            if st == 're_enable_cooldown' and isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0:
+                out[(d, tkey)] = 'cooldown'
+            elif st in ('completed', 'active') and isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0:
+                out.setdefault((d, tkey), 'active')
     for b in ds.blocks('targeted_decision_to_re_enable'):
         d, tgt, days = b.get('decision'), b.get('target'), b.get('days')
         if isinstance(d, str) and tgt is not None and isinstance(days, (int, float)) and not isinstance(days, bool) and days > 0:

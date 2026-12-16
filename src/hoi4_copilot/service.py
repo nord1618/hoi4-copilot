@@ -455,7 +455,12 @@ class Service:
                 have=intel.trigger_context(actual,c).get('techs');researched=None
                 if have is not None:
                     researched=row[f'researched_by_{who}']=row['key'] in have
-                    if row.get('prerequisite_techs'):row['prerequisites_researched']=[t for t in row['prerequisite_techs'] if t in have]
+                    if row.get('prerequisite_techs'):
+                        row['prerequisites_researched']=[t for t in row['prerequisite_techs'] if t in have]
+                        any_of=row.get('prerequisite_techs_any_of') or []
+                        all_of=row.get('prerequisite_techs_all_of') or []
+                        if any_of or all_of:
+                            row['prerequisites_met']=(not any_of or any(t in have for t in any_of)) and all(t in have for t in all_of)
                 # Years ahead of the tech's start year on the save date (in game: "4.99 years ahead of time", a longer research time).
                 y=re.match(r'(\d+)\.(\d+)\.(\d+)',str(intel.root.get('date') or ''))
                 if y and isinstance(row.get('start_year'),(int,float)) and not researched:

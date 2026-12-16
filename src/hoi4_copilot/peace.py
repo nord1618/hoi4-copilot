@@ -98,11 +98,14 @@ class Peace:
         if not self.present:
             return [], []
         winners = [k for k, _ in named_children(self.block.block('winners'))]
+        seen = {w.upper() for w in winners if isinstance(w, str)}
         done = self.block.block('done')
         for e in (done.entries() if done is not None else []):
             tag = e.key if e.key is not None else e.value
-            if isinstance(tag, str) and tag not in winners:
-                winners.append(tag)
+            if isinstance(tag, str) and tag.upper() not in seen:
+                norm = tag.upper()
+                winners.append(norm)
+                seen.add(norm)
         return winners, [k for k, _ in named_children(self.block.block('losers'))]
 
     def winners(self):
@@ -132,11 +135,12 @@ class Peace:
             return self._bids
         out = []
         for ck, cb in named_children(self.block.block('history')) if self.active else []:
+            norm_ck = ck.upper() if isinstance(ck, str) else ck
             for turn, bid in enumerate(cb.blocks('bidding'), 1):
                 acts = bid.block('actions')
                 for kind, a in (acts.children() if acts is not None else []):
                     if isinstance(a, Block):
-                        out.append(dict(country=ck, turn=turn, action=kind, taker=a.get('taker'), giver=a.get('giver'),
+                        out.append(dict(country=norm_ck, turn=turn, action=kind, taker=a.get('taker'), giver=a.get('giver'),
                                         negotiator=a.get('negotiator'), state=a.get('state'), cost=number(a.get('cost')),
                                         status=a.get('status'), puppet=a.get('puppet'), liberate=a.get('liberate')))
         self._bids = out

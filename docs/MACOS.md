@@ -21,7 +21,7 @@ Co-Pilot is written in Python. The Python that comes with macOS is too old, so i
 current one:
 
 1. Open <https://www.python.org/downloads/> and download Python for macOS
-   (3.15 or newer is recommended; 3.11 is the oldest that works).
+   (the latest stable 3.15.x or newer is recommended; 3.11 is the oldest that works).
 2. Open the downloaded `.pkg` file and click through the installer.
 3. Check it: open **Terminal** (press ⌘ Space, type `Terminal`, press Return) and type
 
@@ -36,9 +36,11 @@ If you use Homebrew, `brew install python` works just as well.
 
 ## 2. Download Co-Pilot
 
-1. Download the ZIP: on the [project page](https://github.com/nord1618/hoi4-copilot)
-   click the green **Code** button, then **Download ZIP**
-   ([direct link](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip)).
+1. Open the [latest release](https://github.com/nord1618/hoi4-copilot/releases/latest)
+   and download `HOI4-Copilot-<version>.zip` under **Assets** (optional: also download
+   the `.sha256` file and verify it in Terminal with
+   `shasum -a 256 -c HOI4-Copilot-<version>.zip.sha256`; see
+   [Verifying a release checksum](INSTALL.md#verifying-a-release-checksum-optional)).
 2. Double-click the ZIP in Finder to unpack it, then move the unpacked folder to a place
    where it can stay, for example your Documents folder.
 
@@ -183,7 +185,9 @@ not read those settings, so give them the folder too, before the command name:
 
 ## Updating
 
-1. Download the new ZIP and unpack it to a new folder next to the old one.
+1. Download the new release ZIP from the
+   [Releases page](https://github.com/nord1618/hoi4-copilot/releases/latest) and unpack
+   it to a new folder next to the old one.
 2. Quit your assistant, then run the installer in the new folder (step 3) and choose
    your assistant again, so its settings point at the new folder.
 3. Delete the old folder.

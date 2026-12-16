@@ -8,8 +8,8 @@
 
 The ZIP is `git archive` of the current commit: exactly the tracked files, so nothing that
 merely lies in the working folder (a save, a settings backup, a virtual environment) can
-end up in it. GitHub's own "Source code (zip)" of a tag has the same content, which makes
-attaching this ZIP to a release optional.
+end up in it. Attach both the built ZIP and its `.sha256` file to the GitHub Release;
+GitHub's auto-generated "Source code (zip)" has the same files but a different checksum.
 
 The release steps are in CONTRIBUTING.md.
 """

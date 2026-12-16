@@ -6,6 +6,91 @@ All notable changes to HOI4 Co-Pilot are recorded in this file. The format follo
 [docs/tool-catalog.json](docs/tool-catalog.json) together with the rules in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#public-interface).
 
+## [1.2.0] - 2026-12-16
+
+Real-game verification release against HOI4 `1.19.3` (Operation Postern) saves and game
+files on macOS, combined with the documentation, release-distribution and test-hygiene
+improvements. No tool was removed or renamed, and all response additions are backward
+compatible.
+
+### Fixed
+
+- **Empty research slots (`claims2-24`).** Real `1.19.3` saves store idle research slots
+  under `technology/slots` as `empty = { points = ... }` (banked bonus days). `hoi4_get_research`
+  now excludes `empty` entries from `active_research`, reports `idle_research_slots` and
+  `empty_slot_saved_days`, and `hoi4_get_campaign_briefing` raises a `RESEARCH_SLOT_IDLE`
+  alert when slots are unused.
+- **Active wargoal justifications (`skill-08`).** `hoi4_get_country_details(fields=["diplomacy"])`
+  now reads `active_justifications` from `politics/timed_activities/timed_wargoal` (including
+  targeted `states`), keeping `diplomacy/timed_wargoal` as a fallback.
+- **Expired wargoals (`intel5-19`).** Real saves retain expired records under
+  `diplomacy/wargoals`. `country_wargoals` now marks them with `expired: true` when
+  `days_left < 0`, and `hoi4_get_wars` excludes expired wargoals from
+  `your_side_wargoals_pending`, `wargoals_pending_against_your_side` and
+  `wargoals_within_your_side`.
+- **Operative availability (`intel4-02`).** Real saves use operative states `on_capture`,
+  `on_cooldown`, `on_operation` and `on_mission`. `hoi4_get_country_details(fields=["intelligence"])`
+  now excludes `on_capture`, `on_cooldown` and `on_operation` (alongside `captured`) when
+  counting free operatives for operations.
+- **Intelligence agency under construction (`intel4-03`).** Agencies saved with
+  `in_creation = yes` before `is_created = yes` now expose `in_creation: true` and
+  `creation_progress_days`, and report upgrades as unavailable while the agency is still
+  being formed.
+- **Selectable default laws (`actions-19`, `claims1-04`).** `laws_available` now lists
+  `default = yes` laws without an `available` block (such as `civilian_economy`) as
+  selectable options instead of hiding them in `not_listed`, while keeping script-only
+  non-default laws without `available` under `not_listed`.
+- **Minimum 4,000-character briefing budget (`performance-06`).** When
+  `HOI4_MAX_RESPONSE_CHARS=4000` is used on a mid- or late-game save, `hoi4_get_campaign_briefing`
+  now omits secondary top-level sections (`coverage`, `change_since_previous`, `territory`,
+  `war_summary`, `summary`) into `data.sections_omitted` after explanations and list trimming
+  instead of failing with `RESPONSE_TOO_LARGE`, while preserving `alerts`, `metrics` and `focus`.
+- **Nested `else` / `else_if` inside `if` (`triggers-09`).** `triggers.py` and `actions.py`
+  now evaluate nested `else` and `else_if` blocks written inside `if` blocks (still used in
+  vanilla `1.19.3` focus trees and decisions) while keeping orphan `else` blocks `unknown`.
+- **Targeted timed decisions (`actions-18`).** `actions.py` and `ingredients.py` now read
+  `active_targeted_timed_decision` alongside `active_targeted_decision` inside
+  `decision_status`.
+- **Peace conference lowercase tag normalization (`peace-01`, `peace-09`).** Lowercase country
+  tags written in `active_peace/history` or `done` (such as `cos` for Costa Rica) are
+  normalized to uppercase so winners are not duplicated in finished conferences.
+
+### Added
+
+- **Technology prerequisite split (`gamefiles2-24`, `skill-12`).** Real `1.19.3` saves confirm
+  that multiple incoming `leads_to_tech` paths use OR semantics while `dependencies` use AND.
+  `hoi4_lookup_game_data(kind="technology")` now exposes `prerequisite_techs_any_of` and
+  `prerequisite_techs_all_of` (keeping `prerequisite_techs` for compatibility), plus
+  `prerequisites_met` when a save is loaded.
+- **Steam `libraryfolders.vdf` discovery.** Game folder auto-detection now reads additional
+  absolute Steam library paths from `steamapps/libraryfolders.vdf` and
+  `config/libraryfolders.vdf` on Windows, macOS and Linux.
+- **Alert diff in save comparisons.** `hoi4_compare_saves` and
+  `hoi4_get_campaign_briefing(previous_save=...)` now report `alerts_added` and
+  `alerts_resolved` between the two snapshots.
+- **Consistency and real-game regression tests.** Tests now verify that the counts and IDs
+  across `docs/AUDIT-1.0.0.md`, `docs/audit/*.md` and `docs/REAL-GAME-CHECKS.md` agree, that
+  every cited test node exists in the test suite, that `hoi4-copilot call` and the assistant
+  presentation layer agree on measured values, and cover all `1.2.0` fixes synthetically.
+
+### Changed
+
+- **Stable release downloads.** [README.md](README.md), [docs/WINDOWS.md](docs/WINDOWS.md),
+  [docs/MACOS.md](docs/MACOS.md) and [docs/INSTALL.md](docs/INSTALL.md) now point players
+  to the latest tagged GitHub Release (`HOI4-Copilot-<version>.zip` and its `.sha256`
+  checksum) instead of the moving `main` branch archive, and document how to verify the
+  checksum with native OS commands. [CONTRIBUTING.md](CONTRIBUTING.md) reflects the same
+  release workflow.
+- **Command-line documentation.** [docs/INSTALL.md](docs/INSTALL.md) now distinguishes
+  `hoi4-copilot call` (the direct local service result for debugging) from the assistant's
+  presentation layer (`HOI4_TOOLS`, `HOI4_MAX_RESPONSE_CHARS` and envelope shaping).
+- **Audit summary reconciliation & known issues.** [docs/AUDIT-1.0.0.md](docs/AUDIT-1.0.0.md)
+  separates the 749 counted findings (684 fixed, 58 open, 7 decided differently) from the
+  13 dropped reports (762 recorded entries in total), updates the licence-decision summary to
+  `AGPL-3.0-only`, and states accurately that 600 of the 684 fixed entries cite an explicit
+  test node (496 distinct tests). [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) and the
+  advisor skill references reflect the `1.19.3` verification results.
+
 ## [1.1.0] - 2026-12-06
 
 Version 1.0.0 was reviewed from end to end: the parser, the readers of the game files,

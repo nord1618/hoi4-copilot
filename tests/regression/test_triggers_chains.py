@@ -36,10 +36,11 @@ def test_an_else_with_no_if_before_it_is_unknown_not_a_requirement(tmp_path):
     assert ev('else_if = { limit = { always = yes } always = no }', CTX) is None
     # A rule between the if and the else ends the chain.
     assert ev('if = { limit = { always = yes } always = yes } has_war = yes else = { always = no }', CTX) is None
-    # The older nested form: the else inside the if is not demanded on top of a limit that holds.
-    assert ev('if = { limit = { always = yes } always = yes else = { always = no } }', CTX) is None
+    # The older nested form (still used in vanilla 1.19 focus trees): evaluated cleanly like sibling else.
+    assert ev('if = { limit = { always = yes } always = yes else = { always = no } }', CTX) is True
+    assert ev('if = { limit = { always = no } always = yes else = { always = no } }', CTX) is False
     game = make_game(tmp_path, '''
  d_sibling = { available = { if = { limit = { tag = SPR } always = yes } else = { always = no } } }
  d_nested = { available = { if = { limit = { tag = SPR } always = yes else = { always = no } } } }
  d_lone = { available = { else = { always = no } } }''')
-    assert ready(make_service(tmp_path, make_save(), game)) == {'d_sibling': 'yes', 'd_nested': 'unknown', 'd_lone': 'unknown'}
+    assert ready(make_service(tmp_path, make_save(), game)) == {'d_sibling': 'yes', 'd_nested': 'yes', 'd_lone': 'unknown'}

@@ -334,17 +334,36 @@ def _grouped(entries):
         yield chain
 
 
+def split_branches(e):
+    """Expand an if / else_if / else entry into [(entry, kind, limit_block, body_entries), ...],
+    flattening any nested else_if / else blocks written inside an if / else_if block (a form
+    vanilla 1.19 focus trees and decisions still use)."""
+    kind = (e.key or '').lower()
+    if not isinstance(e.value, Block):
+        return []
+    limit = None if kind == 'else' else e.value.block('limit')
+    body, nested = [], []
+    for x in e.value.entries():
+        xk = (x.key or '').lower()
+        if xk == 'limit' and kind != 'else':
+            continue
+        if isinstance(x.value, Block) and xk in ('else_if', 'else') and kind in ('if', 'else_if'):
+            nested.extend(split_branches(x))
+        else:
+            body.append(x)
+    return [(e, kind, limit, body)] + nested
+
+
 def _chain(branches, run):
     """The value of an if / else_if / else chain: the body of the first branch whose limit holds,
     None when a limit is not known, _NO_BRANCH when no branch applies. run(entries) gives the
     results of entries in the scope the chain stands in."""
-    for e in branches:
-        limit = e.value.block('limit')
-        cond = True if e.key.lower() == 'else' or limit is None else combine_and(run(limit.entries()))
+    for _, kind, limit, body in [b for e in branches for b in split_branches(e)]:
+        cond = True if kind == 'else' or limit is None else combine_and(run(limit.entries()))
         if cond is None:
             return None
         if cond:
-            return combine_and(run([x for x in e.value.entries() if x.key != 'limit']))
+            return combine_and(run(body))
     return _NO_BRANCH
 
 

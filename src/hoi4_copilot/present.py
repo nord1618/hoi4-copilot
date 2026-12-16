@@ -70,6 +70,10 @@ SECTION_TOPICS = {'diplomacy': 'diplomacy', 'politics': 'politics', 'territory':
 # as "did you mean", not run: the tool answers more than the word asks for.
 TOOL_TOPICS = {'law': 'hoi4_get_available_actions', 'peace': 'hoi4_get_wars', 'ship': 'hoi4_get_navy', 'tech': 'hoi4_get_research',
                'supply': 'hoi4_get_logistics', 'railway': 'hoi4_get_logistics'}
+# Secondary top-level keys of hoi4_get_campaign_briefing that can be omitted under tight budgets
+# (e.g. HOI4_MAX_RESPONSE_CHARS=4000) after explanations and list trimming still do not fit, while
+# keeping alerts, metrics and focus intact.
+BRIEFING_OMIT_ORDER = ('coverage', 'change_since_previous', 'territory', 'war_summary', 'summary')
 # Texts that explain how to read an answer and hold no value from the save: the last thing but rows to go when
 # an answer does not fit the response budget.
 EXPLANATIONS = ('evidence', 'legend', 'hint', 'how_the_game_counts', 'thresholds', 'next_checks')
@@ -600,7 +604,10 @@ class Presenter:
                 safe.setdefault('notes', []).append('some values could not be written as JSON and were replaced')
             return safe, dumps(safe)
 
-    def omitted_note(self, asked):
+    def omitted_note(self, asked, tool_name=None):
+        if tool_name == 'hoi4_get_campaign_briefing':
+            return (f'briefing sections {", ".join(asked)} were left out to fit the response budget of {self.budget} characters '
+                    '(data.sections_omitted); they are not empty: ask for them with hoi4_get_country_details, hoi4_get_wars or hoi4_compare_saves.')
         return (f'sections {", ".join(asked)} were left out to fit the response budget of {self.budget} characters '
                 f'(data.sections_omitted); they are not empty: ask for them with fields={json.dumps(asked)}.')
 
@@ -627,7 +634,7 @@ class Presenter:
         if lowered:
             extra.append(f'{p.name} lowered from {first} to {draft.limit} to fit the response budget of {self.budget} characters.')
         if draft.omitted:
-            extra.append(self.omitted_note(draft.asked))
+            extra.append(self.omitted_note(draft.asked, tool.name))
         if draft.unexplained:
             extra.append(f'explanatory texts ({", ".join(draft.unexplained)}) were left out to fit the response budget of {self.budget} characters '
                          '(data.explanations_omitted); the values are complete.')
@@ -702,6 +709,30 @@ class Presenter:
         else:
             data.pop('lists_cut', None)
         return new
+
+    def without_briefing_sections(self, draft, fits):
+        """Leave out secondary top-level briefing blocks (least critical first) until the answer fits,
+        keeping tag, name, alerts, metrics and focus."""
+        new = draft.copy()
+        data = new.data
+        if not isinstance(data, dict):
+            return draft
+        for key in BRIEFING_OMIT_ORDER:
+            if fits(new):
+                break
+            if key not in data:
+                continue
+            del data[key]
+            new.omitted.append(key)
+            new.asked = list(new.omitted)
+            data['sections_omitted'] = list(new.omitted)
+            cut = [row for row in data.get('lists_cut') or []
+                   if str(row.get('path', '')) != key and not str(row.get('path', '')).startswith(key + '.') and not str(row.get('path', '')).startswith(key + '[')]
+            if cut:
+                data['lists_cut'] = cut
+            else:
+                data.pop('lists_cut', None)
+        return new if new.omitted else draft
 
     def without_sections(self, draft, args, fits):
         """Leave out the largest whole sections, by name, until the answer fits or one section is left."""
@@ -930,6 +961,10 @@ class Presenter:
             else:
                 lean, wordy = self.with_shorter_lists(plain, fits), self.with_shorter_lists(draft, fits)
                 draft = wordy if fits(wordy) and wordy.data.get('lists_cut') == lean.data.get('lists_cut') else lean
+        if tool.name == 'hoi4_get_campaign_briefing' and not fits(draft):
+            draft = self.without_briefing_sections(draft, fits)
+            if not fits(draft):
+                draft = self.with_shorter_lists(draft, fits)
         sealed = self.seal(tool, draft, first)
         if len(sealed[1]) > self.budget:
             raise self.too_large(tool, draft, sealed[1], first)

@@ -161,7 +161,10 @@ TECHS = ('technologies = {\n basic_tank = { research_cost = 1 sub_technologies =
 def test_several_prerequisite_technologies_are_not_presented_as_all_required(tmp_path):
     gd = data_of(tmp_path, {'common/technologies/t.txt': TECHS})
     row = gd.lookup('technology', 'improved_tank')['items'][0]
-    assert row['prerequisite_techs'] == ['basic_tank', 'alt_tank'] and 'all of them or only one' in row['prerequisite_techs_note']
+    assert row['prerequisite_techs'] == ['basic_tank', 'alt_tank']
+    assert row['prerequisite_techs_any_of'] == ['basic_tank', 'alt_tank']
+    assert 'prerequisite_techs_all_of' not in row
+    assert 'Any one technology in prerequisite_techs_any_of' in row['prerequisite_techs_note']
     assert 'prerequisite_techs_note' not in gd.lookup('technology', 'second_tech')['items'][0]
 
 

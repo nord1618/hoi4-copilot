@@ -72,9 +72,10 @@ spirit in full, and `fields=["all"]` returns everything and is large.
   be raised with `limit` up to each tool's maximum, which its description states. A limit outside
   the range is clamped and reported in `notes`.
 - One result has a size budget (36,000 characters unless the player configured another). A larger
-  result is retried with a lower row limit, and for `hoi4_get_country_details` with fewer sections;
-  `notes` and `data.sections_omitted` say what happened. If that is not enough the answer is
-  `RESPONSE_TOO_LARGE` with advice on how to narrow the request.
+  result is retried with a lower row limit, and for `hoi4_get_country_details` and
+  `hoi4_get_campaign_briefing` with fewer sections; `notes` and `data.sections_omitted` say what
+  happened. If that is not enough the answer is `RESPONSE_TOO_LARGE` with advice on how to narrow
+  the request.
 - Raw inspection (`hoi4_inspect_country_section`) pages are 6,000 characters with `next_offset`.
   Searches (`hoi4_search_save`) are literal and case-sensitive and always state `match_count`.
 

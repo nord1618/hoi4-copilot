@@ -740,19 +740,28 @@ class GameData:
             for key, block in wrapped(root, 'technologies', path):
                 add('technology', key, block, path)
         # Technologies point forward only (path = { leads_to_tech = X }); the reverse answers
-        # "what must I research first". A technology no other one leads to is a root of its folder.
+        # "what must I research first". Incoming path links are any-of (OR), whereas explicit
+        # dependencies = { other_tech = 1 } are all-of (AND). leads_from keeps the combined list.
         for key, rec in idx['technology'].items():
             rec.setdefault('leads_from', [])
+            rec.setdefault('path_from', [])
+            rec.setdefault('dependencies', [])
         for key, rec in idx['technology'].items():
             for p in rec['block'].blocks('path'):
                 target = idx['technology'].get(p.get('leads_to_tech'))
-                if target is not None and key not in target['leads_from']:
-                    target['leads_from'].append(key)
+                if target is not None:
+                    if key not in target['path_from']:
+                        target['path_from'].append(key)
+                    if key not in target['leads_from']:
+                        target['leads_from'].append(key)
             # dependencies = { other_tech = 1 }: required as well, written on the technology itself.
             dep = rec['block'].block('dependencies')
             for other in (dep.scalars() if dep is not None else {}):
-                if other in idx['technology'] and other not in rec['leads_from']:
-                    rec['leads_from'].append(other)
+                if other in idx['technology']:
+                    if other not in rec['dependencies']:
+                        rec['dependencies'].append(other)
+                    if other not in rec['leads_from']:
+                        rec['leads_from'].append(other)
         # Occupation laws, compliance/resistance effects, buildings and state categories:
         # the rules behind "can I build there and what does it yield".
         # 1.19 doctrine system: grand doctrines, tracks and subdoctrines (with rewards).
@@ -2228,10 +2237,23 @@ class GameData:
                         row[x] = b.get(x)
                 if rec.get('leads_from'):
                     row['prerequisite_techs'] = rec['leads_from']
-                    if len(rec['leads_from']) > 1:
-                        # Path parents and dependencies are one list in the index; the files do not say more.
-                        row['prerequisite_techs_note'] = ('Every technology that leads to it or that it lists as a dependency. Whether all of '
-                                                          'them or only one must be researched is not read from the files: check the research screen.')
+                    path_from = rec.get('path_from') or []
+                    deps = rec.get('dependencies') or []
+                    if path_from:
+                        row['prerequisite_techs_any_of'] = path_from
+                    if deps:
+                        row['prerequisite_techs_all_of'] = deps
+                    if len(path_from) > 1 and deps:
+                        row['prerequisite_techs_note'] = ('Any one technology in prerequisite_techs_any_of (incoming tree paths) '
+                                                          'plus every technology in prerequisite_techs_all_of (dependencies) must be researched.')
+                    elif len(path_from) > 1:
+                        row['prerequisite_techs_note'] = ('Any one technology in prerequisite_techs_any_of (incoming tree paths) '
+                                                          'is enough to unlock this technology.')
+                    elif path_from and deps:
+                        row['prerequisite_techs_note'] = ('Both the tree parent in prerequisite_techs_any_of and every dependency '
+                                                          'in prerequisite_techs_all_of must be researched.')
+                    elif len(deps) > 1:
+                        row['prerequisite_techs_note'] = 'Every technology in prerequisite_techs_all_of (dependencies) must be researched.'
                 elif self._sub_technology_of(key):
                     row['prerequisite_techs_note'] = ('No technology leads to it and it lists no dependency, but it is a sub-technology of '
                                                       + ', '.join(self._sub_technology_of(key)[:4]) + ': whether that one must be researched first is not read from the files.')

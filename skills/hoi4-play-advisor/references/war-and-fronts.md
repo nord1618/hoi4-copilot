@@ -43,14 +43,16 @@ per enemy and one overall kill ratio. Do not rebuild wars from diplomacy.
 
 ## Wargoals
 
-- `wargoals_pending_against_your_side` and `your_side_wargoals_pending` are wargoals that are not
-  yet a war. A pending wargoal with `expire` runs out: say the date and `days_left`.
+- `wargoals_pending_against_your_side` and `your_side_wargoals_pending` are active wargoals that
+  are not yet a war (expired wargoals are filtered out). A pending wargoal with `expire` runs out:
+  say the date and `days_left`.
 - A country's own wargoals are in `hoi4_get_country_details(tag=..., fields=["diplomacy"])` under
-  `wargoals`.
-- A justification still in progress: the same section returns `active_justifications` (target,
-  type, days) when the save holds such a record. The record name the server reads has not been
-  confirmed on a real save, so when the list is absent say that the save shows no justification
-  record, not that none is running, and ask the player to check the diplomacy screen.
+  `wargoals` (expired records carry `expired: true`).
+- A justification still in progress: the same section returns `active_justifications` (`target`,
+  `wargoal`, `points`, `total_cost`, `daily_cost`, `states`), read from
+  `politics/timed_activities/timed_wargoal` (confirmed on 1.19 saves). When `active_justifications`
+  is absent, no layout was present in the save and you should ask the player to check the diplomacy
+  screen.
 
 ## Can the player attack X
 
