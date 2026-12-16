@@ -5,7 +5,7 @@ updating the dependencies and making a release.
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/ghosttown256/hoi4-copilot/issues). The most useful
+Open an [issue](https://github.com/nord1618/hoi4-copilot/issues). The most useful
 report says:
 
 - which tool or question it was, and the in-game date of the save;
@@ -24,7 +24,7 @@ You need Python 3.11 or newer and git. The installer builds the same private
 environment that players get; add pytest to it:
 
 ```sh
-git clone https://github.com/ghosttown256/hoi4-copilot.git
+git clone https://github.com/nord1618/hoi4-copilot.git
 cd hoi4-copilot
 python3 scripts/install.py --connect none
 .venv/bin/python -m pip install "pytest>=8"

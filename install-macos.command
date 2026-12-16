@@ -1,5 +1,5 @@
 #!/bin/sh
-# HOI4 Co-Pilot - Copyright (c) 2026 ghosttown256
+# HOI4 Co-Pilot - Copyright (c) 2026 nord1618
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE.
 # HOI4 Co-Pilot installer for macOS: double-click this file in Finder.
 # It does the same as running "python3 scripts/install.py" in Terminal from this folder.

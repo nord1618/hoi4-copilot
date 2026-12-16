@@ -30,9 +30,9 @@ Co-Pilot is written in Python, so Python has to be on the PC.
 
 ## 2. Download Co-Pilot
 
-1. Download the ZIP: on the [project page](https://github.com/ghosttown256/hoi4-copilot)
+1. Download the ZIP: on the [project page](https://github.com/nord1618/hoi4-copilot)
    click the green **Code** button, then **Download ZIP**
-   ([direct link](https://github.com/ghosttown256/hoi4-copilot/archive/refs/heads/main.zip)).
+   ([direct link](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip)).
 2. In File Explorer, right-click the ZIP, choose **Extract All…** and extract it to a
    short folder that you will keep, for example `C:\HOI4-Copilot`.
 

@@ -1,6 +1,6 @@
 # Notices
 
-Copyright (c) 2026 ghosttown256
+Copyright (c) 2026 nord1618
 
 HOI4 Co-Pilot is released under the
 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).

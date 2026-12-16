@@ -22,7 +22,7 @@ About ten minutes. You need the game, an assistant app and Python.
 | | Windows | macOS |
 |---|---|---|
 | **1. Python** | Install it from [python.org](https://www.python.org/downloads/) | Install it from [python.org](https://www.python.org/downloads/) |
-| **2. Co-Pilot** | [Download the ZIP](https://github.com/ghosttown256/hoi4-copilot/archive/refs/heads/main.zip) and extract it to a folder you keep, such as `C:\HOI4-Copilot` | [Download the ZIP](https://github.com/ghosttown256/hoi4-copilot/archive/refs/heads/main.zip), unpack it and move the folder somewhere it can stay |
+| **2. Co-Pilot** | [Download the ZIP](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip) and extract it to a folder you keep, such as `C:\HOI4-Copilot` | [Download the ZIP](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip), unpack it and move the folder somewhere it can stay |
 | **3. Installer** | Double-click `install-windows.bat` | Double-click `install-macos.command` |
 | **Full guide** | **[Install on Windows](docs/WINDOWS.md)** | **[Install on macOS](docs/MACOS.md)** |
 
@@ -136,14 +136,14 @@ are generated from `src/hoi4_copilot/catalog.py` by `scripts/generate_catalog.py
 ## Help
 
 - Installation or connection trouble: the [troubleshooting tables](docs/INSTALL.md#troubleshooting).
-- A wrong or missing value: [open an issue](https://github.com/ghosttown256/hoi4-copilot/issues)
+- A wrong or missing value: [open an issue](https://github.com/nord1618/hoi4-copilot/issues)
   with the tool or question, the in-game date, what the game shows and what Co-Pilot
   answered. Your operating system, Python version, game version, DLC and mods help.
 - A security problem: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-Copyright (c) 2026 ghosttown256. Released under the
+Copyright (c) 2026 nord1618. Released under the
 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 
 Hearts of Iron IV and Clausewitz are trademarks of Paradox Interactive AB. This is an

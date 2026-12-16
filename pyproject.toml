@@ -10,7 +10,7 @@ description = "Read-only Hearts of Iron IV campaign intelligence for AI assistan
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE.md"]
-authors = [{ name = "ghosttown256" }]
+authors = [{ name = "nord1618" }]
 requires-python = ">=3.11"
 # The only direct dependency. requirements.lock holds the tested, hash-checked set for players;
 # refresh it with the command in CONTRIBUTING.md whenever this line changes.
@@ -35,10 +35,10 @@ classifiers = [
 test = ["pytest>=8"]
 
 [project.urls]
-Homepage = "https://github.com/ghosttown256/hoi4-copilot"
-Documentation = "https://github.com/ghosttown256/hoi4-copilot#readme"
-Changelog = "https://github.com/ghosttown256/hoi4-copilot/blob/main/CHANGELOG.md"
-Issues = "https://github.com/ghosttown256/hoi4-copilot/issues"
+Homepage = "https://github.com/nord1618/hoi4-copilot"
+Documentation = "https://github.com/nord1618/hoi4-copilot#readme"
+Changelog = "https://github.com/nord1618/hoi4-copilot/blob/main/CHANGELOG.md"
+Issues = "https://github.com/nord1618/hoi4-copilot/issues"
 
 [project.scripts]
 hoi4-copilot = "hoi4_copilot.cli:main"

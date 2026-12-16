@@ -1,5 +1,5 @@
 @echo off
-rem HOI4 Co-Pilot - Copyright (c) 2026 ghosttown256
+rem HOI4 Co-Pilot - Copyright (c) 2026 nord1618
 rem Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE.
 rem HOI4 Co-Pilot installer for Windows: double-click this file.
 rem It does the same as running "py scripts\install.py" in PowerShell from this folder.

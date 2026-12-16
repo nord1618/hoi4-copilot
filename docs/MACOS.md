@@ -36,9 +36,9 @@ If you use Homebrew, `brew install python` works just as well.
 
 ## 2. Download Co-Pilot
 
-1. Download the ZIP: on the [project page](https://github.com/ghosttown256/hoi4-copilot)
+1. Download the ZIP: on the [project page](https://github.com/nord1618/hoi4-copilot)
    click the green **Code** button, then **Download ZIP**
-   ([direct link](https://github.com/ghosttown256/hoi4-copilot/archive/refs/heads/main.zip)).
+   ([direct link](https://github.com/nord1618/hoi4-copilot/archive/refs/heads/main.zip)).
 2. Double-click the ZIP in Finder to unpack it, then move the unpacked folder to a place
    where it can stay, for example your Documents folder.
 

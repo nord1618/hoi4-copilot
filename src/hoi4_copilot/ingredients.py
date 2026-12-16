@@ -1,4 +1,4 @@
-# HOI4 Co-Pilot — Copyright (c) 2026 ghosttown256
+# HOI4 Co-Pilot — Copyright (c) 2026 nord1618
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE.
 """Every source of a country modifier the save can tell is held, in one place, so the estimates (stability, war
 support, political power, consumer goods) read the same ingredients and say which ones they could not read.

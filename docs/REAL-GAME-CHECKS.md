@@ -18,7 +18,7 @@ This page lists them. Each one takes a few minutes for someone who has the game:
    the audit pages, which say what the code does now.
 2. Do what it says: look into a save or a game file with a text editor, or try it in the
    game. Text saves are plain text; [Saves](SAVES-AND-ROSETTA.md) explains how to get one.
-3. Open an [issue](https://github.com/ghosttown256/hoi4-copilot/issues) with the number
+3. Open an [issue](https://github.com/nord1618/hoi4-copilot/issues) with the number
    of the check in the title. Give the game version, your DLC, what you saw, and the few
    lines of the save or game file that show it. Please do not attach whole save files.
 

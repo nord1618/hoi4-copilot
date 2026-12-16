@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# HOI4 Co-Pilot — Copyright (c) 2026 ghosttown256
+# HOI4 Co-Pilot — Copyright (c) 2026 nord1618
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE.
 r"""Install HOI4 Co-Pilot into this folder, test it and connect an AI assistant.
 
