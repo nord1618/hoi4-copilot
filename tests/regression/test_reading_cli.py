@@ -199,9 +199,9 @@ def test_cli_call_and_presenter_agree_on_values_with_distinct_envelopes_and_limi
     env = child_env(home=tmp_path, HOI4_DATA_DIR=tmp_path, HOI4_SAVE_DIRS=saves,
                     HOI4_GAME_DIR=tmp_path / 'no-game', HOI4_TOOLS='hoi4_list_saves', HOI4_MAX_RESPONSE_CHARS='4000')
     done = run_cli(['--save-dir', saves, 'call', 'hoi4_get_campaign_briefing',
-                    '--args', json.dumps({'save_name': 'campaign.hoi4'})], env)
+                    '--args', json.dumps({'save_name': 'campaign.hoi4'})], env, text=False)
     assert done.returncode == 0
-    cli_result = json.loads(done.stdout)
+    cli_result = parsed(done.stdout)
 
     svc = Service(Config(data_dir=tmp_path, save_dirs=[saves], game_dir=tmp_path / 'no-game'))
     full_presenter = Presenter(svc, budget=36000, tools='all')
@@ -215,7 +215,7 @@ def test_cli_call_and_presenter_agree_on_values_with_distinct_envelopes_and_limi
 
     tight_presenter = Presenter(svc, budget=4000, tools='all')
     _, tight_text, tight_err = tight_presenter.call('hoi4_get_campaign_briefing', {'save_name': 'campaign.hoi4'})
-    assert not tight_err and len(tight_text) <= 4000 and len(done.stdout) > len(tight_text)
+    assert not tight_err and len(tight_text) <= 4000 and len(done.stdout) > len(tight_text.encode('utf-8'))
 
     restricted = Presenter(svc, tools='hoi4_list_saves')
     refused, _, refused_err = restricted.call('hoi4_get_campaign_briefing', {'save_name': 'campaign.hoi4'})
